@@ -1,0 +1,117 @@
+"use client";
+import { useId } from "react";
+import { limitarEntradaDecimal } from "@/lib/decimal";
+import { MSG_ORC } from "@/lib/orcamentos/entrada";
+import type { Cliente } from "@/lib/clientes/api";
+
+export type DadosCampos = { clienteId: number | null; descricao: string; percentualInstalacao: string; validadeDias: string };
+export type ErrosCampos = Partial<Record<keyof DadosCampos, string>>;
+
+type Props = {
+  dados: DadosCampos;
+  erros: ErrosCampos;
+  /** Clientes ativos para escolher. */
+  clientes: Cliente[];
+  /** Nome guardado no rascunho, usado quando o cliente não está mais na lista ativa. */
+  clienteNome: string;
+  clienteInativo: boolean;
+  desabilitado: boolean;
+  onAlterar: (parcial: Partial<DadosCampos> & { clienteNome?: string }) => void;
+  onSair: (campo: keyof DadosCampos) => void;
+};
+
+/** Cliente, descrição da obra, percentual de instalação e validade: o cabeçalho do orçamento. */
+export default function CamposOrcamento({ dados, erros, clientes, clienteNome, clienteInativo, desabilitado, onAlterar, onSair }: Props) {
+  const id = useId();
+  const liga = (c: keyof DadosCampos) => ({
+    "aria-invalid": erros[c] ? (true as const) : undefined,
+    "aria-describedby": erros[c] ? `${id}-${c}-erro` : undefined,
+  });
+  const erro = (c: keyof DadosCampos) =>
+    erros[c] && (
+      <p className="campo-erro" id={`${id}-${c}-erro`} role="alert">
+        {erros[c]}
+      </p>
+    );
+  const fora = dados.clienteId !== null && !clientes.some((c) => c.id === dados.clienteId);
+  return (
+    <div className="card">
+      <div className="campo">
+        <label htmlFor={`${id}-cliente`}>Cliente</label>
+        <select
+          id={`${id}-cliente`}
+          className="f"
+          value={dados.clienteId ?? ""}
+          disabled={desabilitado}
+          onChange={(e) => {
+            const v = e.target.value === "" ? null : Number(e.target.value);
+            onAlterar({ clienteId: v, clienteNome: clientes.find((c) => c.id === v)?.nome ?? "" });
+          }}
+          onBlur={() => onSair("clienteId")}
+          {...liga("clienteId")}
+        >
+          <option value="">Escolha o cliente</option>
+          {fora && <option value={dados.clienteId ?? ""}>{clienteNome}</option>}
+          {clientes.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nome}
+            </option>
+          ))}
+        </select>
+        {erro("clienteId")}
+        {clienteInativo && (
+          <p className="campo-aviso">
+            <span className="pill p-warn">{MSG_ORC.clienteInativo}</span>
+          </p>
+        )}
+      </div>
+      <div className="campo">
+        <label htmlFor={`${id}-descricao`}>Descrição da obra</label>
+        <input
+          id={`${id}-descricao`}
+          className="f"
+          maxLength={200}
+          autoComplete="off"
+          disabled={desabilitado}
+          value={dados.descricao}
+          onChange={(e) => onAlterar({ descricao: e.target.value })}
+          onBlur={() => onSair("descricao")}
+          {...liga("descricao")}
+        />
+        {erro("descricao")}
+      </div>
+      <div className="grid2">
+        <div className="campo">
+          <label htmlFor={`${id}-perc`}>Instalação (%)</label>
+          <input
+            id={`${id}-perc`}
+            className="f"
+            inputMode="decimal"
+            autoComplete="off"
+            disabled={desabilitado}
+            value={dados.percentualInstalacao}
+            onChange={(e) => onAlterar({ percentualInstalacao: limitarEntradaDecimal(e.target.value, 2).replace("-", "") })}
+            onBlur={() => onSair("percentualInstalacao")}
+            {...liga("percentualInstalacao")}
+          />
+          {erro("percentualInstalacao")}
+        </div>
+        <div className="campo">
+          <label htmlFor={`${id}-validade`}>Validade (dias)</label>
+          <input
+            id={`${id}-validade`}
+            className="f"
+            inputMode="numeric"
+            autoComplete="off"
+            disabled={desabilitado}
+            value={dados.validadeDias}
+            onChange={(e) => onAlterar({ validadeDias: e.target.value.replace(/\D/g, "").slice(0, 3) })}
+            onBlur={() => onSair("validadeDias")}
+            {...liga("validadeDias")}
+          />
+          {erro("validadeDias")}
+        </div>
+      </div>
+    </div>
+  );
+}

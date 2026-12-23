@@ -39,3 +39,48 @@ export function calcularVidro(e: EntradaVidro): ResultadoVidro {
     valor: arredondar(new D(area).times(new D(e.precoM2)), 2),
   };
 }
+
+export type ItemCalculado = {
+  /** Área do item em m² com 4 casas. */
+  area: string;
+  /** Valor do item em R$ com 2 casas, já arredondado. */
+  valor: string;
+};
+
+export type ResultadoOrcamento = {
+  /** Soma das áreas dos itens, 4 casas. */
+  areaTotal: string;
+  /** Área total para exibição, 2 casas. */
+  areaTotalExibicao: string;
+  valorItens: string;
+  instalacao: string;
+  total: string;
+};
+
+/**
+ * Totais do orçamento (HU-11), idênticos aos da API: soma das áreas e dos valores dos itens (já arredondados),
+ * instalação = round2(valorItens x percentual / 100) e total = valorItens + instalação, sem novo arredondamento.
+ */
+export function calcularOrcamento(itens: ItemCalculado[], percentual: string): ResultadoOrcamento {
+  let area = new D(0);
+  let valores = new D(0);
+  for (const i of itens) {
+    area = area.plus(new D(i.area));
+    valores = valores.plus(new D(i.valor));
+  }
+  const areaTotal = arredondar(area, 4);
+  const valorItens = arredondar(valores, 2);
+  const instalacao = arredondar(valores.times(new D(percentual)).dividedBy(100), 2);
+  return {
+    areaTotal,
+    areaTotalExibicao: arredondar(new D(areaTotal), 2),
+    valorItens,
+    instalacao,
+    total: arredondar(new D(valorItens).plus(new D(instalacao)), 2),
+  };
+}
+
+/** Área de 4 casas arredondada a 2 casas (HALF_UP) para exibir, por exemplo "2.2800" vira "2.28". */
+export function areaParaExibicao(area4: string): string {
+  return arredondar(new D(area4), 2);
+}
