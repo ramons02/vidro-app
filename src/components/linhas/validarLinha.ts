@@ -1,7 +1,13 @@
 import { escalar, lerDecimal, limitarEntradaDecimal } from "@/lib/decimal";
 import { MSG_LINHAS, type LinhaDados } from "@/lib/linhas/tipos";
 
-export type CampoLinha = "nome" | "precoMetro" | "trespasseCm" | "descontoAlturaCm";
+export type CampoLinha =
+  | "nome"
+  | "precoMetro"
+  | "trespasseCm"
+  | "descontoAlturaCm"
+  | "descontoVidroLarguraCm"
+  | "descontoVidroAlturaCm";
 export type EntradaLinha = Record<CampoLinha, string>;
 export type ErrosLinha = Partial<Record<CampoLinha, string>>;
 
@@ -12,7 +18,24 @@ export const CASAS: Record<Exclude<CampoLinha, "nome">, number> = {
   precoMetro: 2,
   trespasseCm: 1,
   descontoAlturaCm: 1,
+  descontoVidroLarguraCm: 1,
+  descontoVidroAlturaCm: 1,
 };
+
+/** Folgas de vidro (HU-16): opcionais, não negativas, uma casa decimal. Vazio vale "ainda não informado". */
+function vidro(entrada: string, campo: "descontoVidroLarguraCm" | "descontoVidroAlturaCm", erros: ErrosLinha): string {
+  if (entrada.trim() === "") return "";
+  const r = lerDecimal(entrada, { casas: 1, pontoDecimal: true });
+  if (!r.ok) {
+    erros[campo] = r.motivo === "negativo" ? MSG_LINHAS.descontoVidroNegativo : MSG_LINHAS.limite;
+    return "";
+  }
+  if (escalar(r.valor, 1) > MAX_MEDIDA) {
+    erros[campo] = MSG_LINHAS.limite;
+    return "";
+  }
+  return r.valor;
+}
 
 export { limitarEntradaDecimal };
 
@@ -43,9 +66,12 @@ export function validarLinha(e: EntradaLinha): { erros: ErrosLinha; dados?: Linh
   const trespasse = medida("trespasseCm", MSG_LINHAS.trespasseVazio, MSG_LINHAS.trespasseNegativo);
   const desconto = medida("descontoAlturaCm", MSG_LINHAS.descontoVazio, MSG_LINHAS.descontoNegativo);
 
+  const vidroLargura = vidro(e.descontoVidroLarguraCm, "descontoVidroLarguraCm", erros);
+  const vidroAltura = vidro(e.descontoVidroAlturaCm, "descontoVidroAlturaCm", erros);
+
   if (Object.keys(erros).length > 0) return { erros };
-  return {
-    erros,
-    dados: { nome: e.nome, precoMetro: preco, trespasseCm: trespasse, descontoAlturaCm: desconto },
-  };
+  const dados: LinhaDados = { nome: e.nome, precoMetro: preco, trespasseCm: trespasse, descontoAlturaCm: desconto };
+  if (vidroLargura !== "") dados.descontoVidroLarguraCm = vidroLargura;
+  if (vidroAltura !== "") dados.descontoVidroAlturaCm = vidroAltura;
+  return { erros, dados };
 }
