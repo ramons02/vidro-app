@@ -76,10 +76,10 @@ type PedidoItem = {
   quantidade: number;
   esquadria?: { tipologiaId: number; linhaId: number; corId: number };
 };
-type Pedido = { idLocal: string; clienteId: number; descricao: string; percentualInstalacao: string; validadeDias: number; versao?: number; itens: PedidoItem[] };
+export type Pedido = { idLocal: string; clienteId: number; descricao: string; percentualInstalacao: string; validadeDias: number; versao?: number; itens: PedidoItem[] };
 
 /** Arredondamento HALF_UP em inteiros (centavos), só para o servidor falso. */
-function dto(p: Pedido, id: number, numero: number, versao: number) {
+export function dto(p: Pedido, id: number, numero: number, versao: number) {
   const itens = p.itens.map((i, n) => {
     const preco = Number(MATERIAIS.find((m) => m.id === i.materialId)!.preco) * 100;
     const areaMilesimos = Math.round((Number(i.larguraCm) * 10 * Number(i.alturaCm) * 10 * i.quantidade) / 100);

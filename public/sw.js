@@ -42,7 +42,7 @@ async function guardarEstaticosDe(html) {
       try {
         const r = await fetch(caminho);
         await guardar(CACHE_ESTATICOS, caminho, r);
-      } catch (e) {
+      } catch {
         // Sem rede agora: o arquivo entra no cache na primeira vez que a tela o pedir.
       }
     }),
@@ -58,7 +58,7 @@ async function preCache() {
         const copia = r.clone();
         await guardar(CACHE_TELAS, caminho, r);
         await guardarEstaticosDe(await copia.text());
-      } catch (e) {
+      } catch {
         // A tela entra no cache na primeira visita.
       }
     }),
@@ -67,7 +67,7 @@ async function preCache() {
     ESTATICOS.map(async (caminho) => {
       try {
         await guardar(CACHE_ESTATICOS, caminho, await fetch(caminho));
-      } catch (e) {
+      } catch {
         // Idem.
       }
     }),
@@ -88,12 +88,12 @@ async function primeiroCache(requisicao) {
 }
 
 /** Tela: rede primeiro (traz sempre a versão nova) e, sem conexão, a última que foi guardada. */
-async function redeDepoisCache(requisicao, caminho) {
+async function redeDepoisCache(requisicao) {
   try {
     const resposta = await fetch(requisicao);
     await guardar(CACHE_TELAS, requisicao, resposta.clone());
     return resposta;
-  } catch (e) {
+  } catch (erro) {
     const guardado = await caches.match(requisicao, { ignoreSearch: false });
     if (guardado) return guardado;
     if (requisicao.mode === "navigate") {
@@ -101,7 +101,7 @@ async function redeDepoisCache(requisicao, caminho) {
       const inicio = await caches.match("/sistema");
       if (inicio) return inicio;
     }
-    throw e;
+    throw erro;
   }
 }
 
@@ -125,6 +125,6 @@ self.addEventListener("fetch", (evento) => {
     return;
   }
   if (url.pathname.startsWith("/sistema")) {
-    evento.respondWith(redeDepoisCache(req, url.pathname));
+    evento.respondWith(redeDepoisCache(req));
   }
 });

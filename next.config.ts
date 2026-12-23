@@ -7,6 +7,19 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // Em desenvolvimento a API roda em outra porta; o proxy mantém a mesma origem
   // (necessária ao cookie SameSite=Strict). Em produção quem faz isso é o proxy HTTPS.
+  // O service worker nunca fica em cache longo: a nova versão é buscada a cada abertura (HU-22, FR-021).
+  async headers() {
+    return [
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Service-Worker-Allowed", value: "/" },
+        ],
+      },
+      { source: "/sonda.txt", headers: [{ key: "Cache-Control", value: "no-store" }] },
+    ];
+  },
   async rewrites() {
     if (process.env.NODE_ENV !== "development") return [];
     const api = process.env.API_URL ?? "http://localhost:8080";
