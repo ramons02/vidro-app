@@ -368,3 +368,10 @@ a.btn.block { margin-bottom: 12px; }
 .row.lanc .t { overflow-wrap: anywhere; }
 .fin-barra + .ok-msg, .ok-msg + .aviso { margin-top: 8px; }
 .ok-msg { margin-bottom: 12px; }
+
+/* Agenda (HU-20) */
+.marca { display: flex; align-items: center; gap: 8px; flex: 1 1 160px; min-height: 44px; font-size: 14px; font-weight: 600; }
+.marca input { width: 20px; height: 20px; accent-color: var(--brand); flex-shrink: 0; }
+.cancelado .t, .cancelado .d { text-decoration: line-through; color: var(--mut); }
+.cancelado .pill { text-decoration: none; }
+.row .t { display: block; }

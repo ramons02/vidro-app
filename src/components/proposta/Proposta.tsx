@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import AgendamentosDoOrcamento from "@/components/agenda/AgendamentosDoOrcamento";
 import { useEffect, useRef, useState } from "react";
 import { MSG } from "@/lib/auth/api";
 import { expirarSessao } from "@/lib/auth/sessao";
@@ -268,6 +269,7 @@ export default function Proposta({ referencia }: { referencia: string }) {
           {MSG_PROPOSTA.recusado}
         </div>
       )}
+      <AgendamentosDoOrcamento orcamentoId={idServidor} />
       <PropostaFolha proposta={view} />
       <AssinaturaProposta
         idServidor={idServidor}
