@@ -7,5 +7,5 @@ export const abasRelatorio: AbaRelatorio[] = [
   { id: "proposta", rotulo: "Proposta", disponivel: true },
   { id: "tempera", rotulo: "Projeto p/ têmpera", disponivel: true },
   { id: "corte", rotulo: "Plano de corte", disponivel: true },
-  { id: "guia", rotulo: "Guia instalador/cliente", disponivel: false },
+  { id: "guia", rotulo: "Guia instalador/cliente", disponivel: true },
 ];
