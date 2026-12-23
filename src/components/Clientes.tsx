@@ -2,10 +2,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { MSG } from "@/lib/auth/api";
 import { expirarSessao, notificar } from "@/lib/auth/sessao";
-import { listarClientes, MSG_CLIENTES, type Cliente } from "@/lib/clientes/api";
+import { listarClientes, MSG_CLIENTES } from "@/lib/clientes/api";
 import { filtrarClientes, ordenarPorNome } from "@/lib/clientes/normalizarBusca";
 import { formatarTelefone, linkWhatsapp } from "@/lib/clientes/telefone";
+import { gravarCopiaClientes, lerCopiaClientes, mesclarComPendentes, type ClienteLocal } from "@/lib/offline/clientes";
+import { useVersaoLocal } from "@/lib/offline/db";
 import { useOnline } from "@/lib/useOnline";
+import MarcaPendente from "./offline/MarcaPendente";
 import ClienteDetalhe from "./ClienteDetalhe";
 import ClienteForm from "./ClienteForm";
 import Icone from "./Icone";
@@ -15,7 +18,7 @@ type Painel = { tipo: "novo" } | { tipo: "detalhe" | "editar"; id: number } | nu
 /** Tela Clientes: lista com busca, cadastro, edição e detalhe. A base local offline é da HU-22. */
 export default function Clientes() {
   const online = useOnline();
-  const [lista, setLista] = useState<Cliente[] | null>(null);
+  const [lista, setLista] = useState<ClienteLocal[] | null>(null);
   const [falha, setFalha] = useState<{ rede: boolean; texto: string } | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [busca, setBusca] = useState("");
@@ -23,24 +26,41 @@ export default function Clientes() {
   const [painel, setPainel] = useState<Painel>(null);
 
   const carregar = useCallback(async () => {
+    const copia = lerCopiaClientes();
+    // Sem conexão: a lista vem da base local, só para leitura (HU-22, FR-005).
+    if (!navigator.onLine) {
+      if (copia) setLista(ordenarPorNome(copia.clientes));
+      setCarregando(false);
+      return;
+    }
     const r = await listarClientes();
     if (r.ok) {
-      setLista(ordenarPorNome(r.dados ?? []));
+      const completa = mesclarComPendentes(r.dados ?? []);
+      gravarCopiaClientes(completa);
+      setLista(ordenarPorNome(completa));
       setFalha(null);
     } else if (r.tipo === "sessao") {
       return expirarSessao(MSG.sessao);
     } else {
+      if (copia) setLista(ordenarPorNome(copia.clientes));
       setFalha({ rede: r.tipo === "rede", texto: r.mensagem });
     }
     setCarregando(false);
   }, []);
 
   useEffect(() => {
-    if (!online) return;
-    // Primeira carga e retorno da conexão: busca a lista no servidor.
+    // Primeira carga e mudança da conexão: busca a lista no servidor ou, sem conexão, na base local.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void carregar();
   }, [online, carregar]);
+
+  // A base local mudou (cliente enviado ao servidor pela fila): a lista acompanha.
+  const versaoLocal = useVersaoLocal();
+  useEffect(() => {
+    const copia = lerCopiaClientes();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (copia && !navigator.onLine) setLista(ordenarPorNome(copia.clientes));
+  }, [versaoLocal]);
 
   // O Next mantém a tela anterior oculta ao navegar: dados pessoais abertos não podem sobrar nela.
   useEffect(() => () => setPainel(null), []);
@@ -122,6 +142,7 @@ export default function Clientes() {
                               .join(" · ") || "Sem telefone nem cidade"}
                           </span>
                           {!c.ativo && <span className="pill p-bad">Desativado</span>}
+                          <MarcaPendente visivel={!!c.pendente} />
                         </button>
                         {wa ? (
                           <a

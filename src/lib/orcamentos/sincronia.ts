@@ -1,8 +1,11 @@
-import { lerMedidaCalc, lerQuantidadeCalc } from "@/lib/calculadora/entrada";
-import { criarOrcamento, salvarOrcamento, type PedidoOrcamento, type Resultado } from "./api";
-import { lerPercentual, lerValidade, MSG_ORC } from "./entrada";
+import { criarOrcamento, salvarOrcamento, type Resultado } from "./api";
+import { MSG_ORC } from "./entrada";
+import { descartarOperacoesDe } from "@/lib/offline/rascunhos";
+import { clienteEhPendente, pedidoDe } from "./pedido";
 import { gravarRascunho, lerRascunho } from "./local";
 import type { OrcamentoDTO, OrcamentoLocal } from "./tipos";
+
+export { pedidoDe };
 
 export type ResultadoSincronia =
   | { estado: "sincronizado"; conflito?: boolean }
@@ -14,44 +17,6 @@ export type ResultadoSincronia =
   | { estado: "somenteLeitura"; mensagem: string }
   | { estado: "sessao" }
   | { estado: "inexistente" };
-
-/**
- * Pedido da API a partir do rascunho, ou nulo se faltar dado obrigatório. Sem valores calculados:
- * o servidor recalcula tudo e prevalece (FR-016).
- */
-export function pedidoDe(o: OrcamentoLocal): PedidoOrcamento | null {
-  if (o.clienteId === null || o.descricao.trim() === "") return null;
-  const p = lerPercentual(o.percentualInstalacao);
-  const v = lerValidade(o.validadeDias);
-  if (!p.ok || !v.ok || o.itens.length === 0) return null;
-  const itens: PedidoOrcamento["itens"] = [];
-  for (const i of o.itens) {
-    const l = lerMedidaCalc(i.larguraCm, "largura");
-    const a = lerMedidaCalc(i.alturaCm, "altura");
-    const q = lerQuantidadeCalc(i.quantidade);
-    if (!l.ok || !a.ok || !q.ok || i.materialId === null) return null;
-    const e = i.esquadria;
-    if (i.tipo === "ESQUADRIA" && (!e || e.tipologiaId === null || e.linhaId === null || e.corId === null)) return null;
-    itens.push({
-      ...(i.idServidor !== undefined ? { id: i.idServidor } : {}),
-      idLocal: i.idLocal,
-      tipo: i.tipo,
-      ...(i.tipo === "ESQUADRIA" && e ? { esquadria: { tipologiaId: e.tipologiaId as number, linhaId: e.linhaId as number, corId: e.corId as number } } : {}),
-      materialId: i.materialId,
-      larguraCm: l.valor,
-      alturaCm: a.valor,
-      quantidade: Number(q.valor),
-    });
-  }
-  return {
-    idLocal: o.idLocal,
-    clienteId: o.clienteId,
-    descricao: o.descricao.trim().replace(/\s+/g, " "),
-    percentualInstalacao: p.valor,
-    validadeDias: v.valor,
-    itens,
-  };
-}
 
 /** Aplica a resposta do servidor ao rascunho, sem perder o que foi digitado durante o envio. */
 function aplicarResposta(enviado: OrcamentoLocal, dtoSrv: OrcamentoDTO): OrcamentoLocal {
@@ -75,6 +40,11 @@ function aplicarResposta(enviado: OrcamentoLocal, dtoSrv: OrcamentoDTO): Orcamen
     sincronizado: inalterado,
     servidor: dtoSrv,
   };
+}
+
+/** Rascunho que está sendo enviado agora pelo salvamento online: a fila espera ele terminar. */
+export function emEnvioDireto(idLocal: string): boolean {
+  return emVoo.has(idLocal);
 }
 
 const emVoo = new Map<string, { promessa: Promise<ResultadoSincronia>; alteracao: string }>();
@@ -103,6 +73,8 @@ async function enviar(o: OrcamentoLocal): Promise<ResultadoSincronia> {
   if (o.sincronizado && o.idServidor !== undefined) return { estado: "sincronizado" };
   const pedido = pedidoDe(o);
   if (!pedido) return { estado: "incompleto" };
+  // Cliente cadastrado sem conexão: o rascunho só vai pela fila, depois do cliente (HU-22, FR-026).
+  if (clienteEhPendente(o)) return { estado: "pendente" };
 
   let conflito = false;
   let r: Resultado<OrcamentoDTO>;
@@ -122,7 +94,9 @@ async function enviar(o: OrcamentoLocal): Promise<ResultadoSincronia> {
 
   if (r.ok) {
     if (!r.dados) return { estado: "pendente" };
-    gravarRascunho(aplicarResposta(o, r.dados));
+    const aplicado = aplicarResposta(o, r.dados);
+    gravarRascunho(aplicado);
+    if (aplicado.sincronizado) descartarOperacoesDe(o.idLocal);
     return { estado: "sincronizado", ...(conflito ? { conflito: true } : {}) };
   }
   if (r.tipo === "sessao") return { estado: "sessao" };

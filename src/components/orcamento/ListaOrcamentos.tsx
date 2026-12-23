@@ -7,9 +7,12 @@ import { formatarPreco } from "@/lib/dinheiro";
 import { listarOrcamentos, type FiltroStatus } from "@/lib/orcamentos/api";
 import { combinaBusca, filtrarLista } from "@/lib/orcamentos/busca";
 import { MSG_ORC } from "@/lib/orcamentos/entrada";
+import { useVersaoLocal } from "@/lib/offline/db";
 import { guardarLista, lerListaLocal, rascunhosLocaisPendentes } from "@/lib/orcamentos/listaLocal";
+import { lerRascunhos } from "@/lib/orcamentos/local";
 import type { ResumoOrcamento, StatusOrcamento } from "@/lib/orcamentos/tipos";
 import { useOnline } from "@/lib/useOnline";
+import MarcaPendente from "../offline/MarcaPendente";
 import StatusPill from "./StatusPill";
 
 const ATRASO_BUSCA_MS = 300;
@@ -62,6 +65,7 @@ export default function ListaOrcamentos() {
   const [locais, setLocais] = useState<ResumoOrcamento[]>([]);
   const [guardada, setGuardada] = useState<ResumoOrcamento[] | null>(null);
   const requisicao = useRef(0);
+  useVersaoLocal();
 
   // A busca só consulta a API 300 ms depois da última tecla (FR-014).
   useEffect(() => {
@@ -125,6 +129,8 @@ export default function ListaOrcamentos() {
   const deApi = modoLocal ? filtrarLista(guardada ?? [], filtro, texto) : itens;
   const locaisVisiveis = locais.filter((r) => (filtro === "TODOS" || filtro === "RASCUNHO") && combinaBusca(r, texto));
   const visiveis = [...locaisVisiveis, ...deApi];
+  // Orçamentos do servidor com edição ainda na fila (FR-011).
+  const idsPendentes = new Set(lerRascunhos().filter((o) => !o.sincronizado && o.idServidor !== undefined).map((o) => o.idServidor));
   const semFiltro = filtro === "TODOS" && texto.trim() === "";
   const pronto = carga === "ok" || carga === "local";
 
@@ -197,7 +203,7 @@ export default function ListaOrcamentos() {
                     </span>
                     <span className="t">{r.clienteNome}</span>
                     <span className="d">{r.descricao}</span>
-                    {r.local && <span className="d orc-aguardando">{MSG_ORC.aguardando}</span>}
+                    <MarcaPendente variante="linha" visivel={!!r.local || (r.id !== null && idsPendentes.has(r.id))} />
                   </Link>
                   {r.valorTotal !== null && <span className="v">{formatarPreco(r.valorTotal)}</span>}
                 </li>

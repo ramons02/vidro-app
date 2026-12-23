@@ -10,6 +10,7 @@ import { carregarCatalogo, type Catalogo } from "@/lib/orcamentos/catalogo";
 import { lerPercentual, lerValidade, MSG_ORC } from "@/lib/orcamentos/entrada";
 import { carregarParametros, escolhasPadrao, type Parametros } from "@/lib/orcamentos/parametros";
 import { gravarRascunho, novoRascunho } from "@/lib/orcamentos/local";
+import { espacoEsgotado, MSG_SEM_ESPACO } from "@/lib/offline/db";
 import { useOnline } from "@/lib/useOnline";
 import CamposOrcamento, { type DadosCampos, type ErrosCampos } from "./CamposOrcamento";
 import EditorOrcamento from "./EditorOrcamento";
@@ -49,6 +50,7 @@ export default function NovoOrcamento() {
   const [enviado, setEnviado] = useState(false);
   const [parametros, setParametros] = useState<Parametros | null>(null);
   const [criado, setCriado] = useState<string | null>(null);
+  const [semEspaco, setSemEspaco] = useState(false);
   const criando = useRef(false);
 
   useEffect(() => {
@@ -90,7 +92,10 @@ export default function NovoOrcamento() {
     setEnviado(true);
     setErros(e);
     if (Object.keys(e).length > 0) return;
+    // Sem espaço no aparelho: não cria rascunho novo e não apaga o que existe (HU-22).
+    if (espacoEsgotado()) return setSemEspaco(true);
     criando.current = true;
+    const pendenteEscolhido = catalogo?.clientes.find((c) => c.id === dados.clienteId && c.pendente);
     const pedido = busca.get("material");
     const daCalculadora = pedido !== null ? catalogo?.vidros.find((v) => v.id === Number(pedido)) : undefined;
     const material = daCalculadora ?? catalogo?.vidros[0] ?? null;
@@ -100,6 +105,7 @@ export default function NovoOrcamento() {
     const aluminio = idTipologia !== null && parametros?.tipologias.some((t) => t.id === idTipologia);
     const rascunho = novoRascunho({
       clienteId: dados.clienteId,
+      ...(pendenteEscolhido?.idLocal ? { clienteIdLocal: pendenteEscolhido.idLocal } : {}),
       clienteNome: catalogo?.clientes.find((c) => c.id === dados.clienteId)?.nome ?? "",
       descricao: dados.descricao.trim(),
       percentualInstalacao: dados.percentualInstalacao,
@@ -143,6 +149,11 @@ export default function NovoOrcamento() {
             Clientes
           </Link>
           .
+        </div>
+      )}
+      {semEspaco && (
+        <div className="erro" role="alert">
+          {MSG_SEM_ESPACO}
         </div>
       )}
       <form

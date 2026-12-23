@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import EditorOrcamento from "@/components/orcamento/EditorOrcamento";
 import * as sessao from "@/lib/auth/sessao";
-import { gravarRascunho, lerRascunho, novoRascunho } from "@/lib/orcamentos/local";
+import { gravarRascunho, lerRascunho, lerRascunhos, novoRascunho } from "@/lib/orcamentos/local";
 import type { ItemLocal, OrcamentoLocal } from "@/lib/orcamentos/tipos";
 import { dto, semearCopias, semearParametros, servidorFalso } from "./apoio";
 
@@ -246,6 +246,6 @@ describe("Uso offline e sincronização (FR-014, FR-010)", () => {
 });
 
 function lerRascunhosIds(): string[] {
-  const lista = JSON.parse(window.localStorage.getItem("vidro-offline:orcamentos") ?? "[]") as { idLocal: string }[];
+  const lista = lerRascunhos();
   return lista.map((o) => o.idLocal);
 }

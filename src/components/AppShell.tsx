@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Icone, { type NomeIcone } from "./Icone";
+import AvisoConexao from "./offline/AvisoConexao";
 import {
   AVISO_SAIDA_ADIADA,
   limparNotificacao,
@@ -149,6 +150,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           )}
         </header>
+        <AvisoConexao />
         {semRede && (
           <div className="aviso aviso-topo" role="status">
             Sem conexão. Você segue com a sessão guardada neste aparelho.

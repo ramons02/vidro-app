@@ -381,3 +381,9 @@ a.btn.block { margin-bottom: 12px; }
 .grupo-check legend { font-size: 13px; font-weight: 600; color: var(--mut); padding: 0; margin-bottom: 4px; }
 .row .reativar { padding: 8px 12px; flex-shrink: 0; align-self: center; min-height: 44px; }
 .row .wa { min-height: 44px; min-width: 44px; }
+
+/* Conexão e sincronização (HU-22): faixa curta em todas as telas, sem estourar a largura. */
+.aviso-conexao { margin: 12px 16px 0; overflow-wrap: anywhere; min-height: 44px; display: flex; align-items: center; }
+.aviso-sync { background: #e0f4fa; color: #0b7894; }
+.aviso-ok { background: #dff5e8; color: #0b6b3a; }
+.marca-pendente { white-space: normal; overflow-wrap: anywhere; }
