@@ -7,6 +7,10 @@ function ok(mensagem: string, dados: unknown) {
   return { status: 200, json: { sucesso: true, mensagem, dados, erros: [] } };
 }
 
+const PNG_1X1 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+export const ASSINATURA_RESUMO = { assinadoEmTexto: "23/12/2026 10:20", assinadoPor: "Maria Fernandes", codigoVerificacao: "3F9A-12BC-77D0-A1E4" };
+export const ASSINATURA_FALSA = { ...ASSINATURA_RESUMO, assinadoEm: "2026-12-23T10:20:00-03:00", imagemPng: PNG_1X1 };
+
 /** Proposta do orçamento de um item de vidro (120 x 190 cm a R$ 380,00 o m2) com instalação de 15%. */
 export function propostaFalsa(status: string, validoAte: string | null = null) {
   return {
@@ -26,10 +30,26 @@ export function propostaFalsa(status: string, validoAte: string | null = null) {
 
 /** Acrescenta à API falsa de orçamentos as rotas da proposta; devolve o que o app pediu. */
 export async function simularProposta(page: Page) {
-  const estado = { envios: 0, pdfs: 0, status: "RASCUNHO" };
-  await page.route("**/api/orcamentos/*/proposta", (r) =>
-    r.fulfill(ok("Proposta encontrada.", propostaFalsa(estado.status, estado.status === "RASCUNHO" ? null : "2027-01-07"))),
-  );
+  const estado = { envios: 0, pdfs: 0, assinaturas: 0, status: "RASCUNHO", assinada: false };
+  await page.route("**/api/orcamentos/*/proposta", (r) => {
+    const p = propostaFalsa(estado.status, estado.status === "RASCUNHO" ? null : "2027-01-07");
+    if (estado.assinada) p.assinatura = ASSINATURA_RESUMO as never;
+    return r.fulfill(ok("Proposta encontrada.", p));
+  });
+  await page.route("**/api/orcamentos/*/assinatura", (r) => {
+    if (r.request().method() === "POST") {
+      estado.assinaturas++;
+      estado.assinada = true;
+      return r.fulfill({ status: 201, json: { sucesso: true, mensagem: "Proposta assinada.", dados: ASSINATURA_FALSA, erros: [] } });
+    }
+    return estado.assinada
+      ? r.fulfill(ok("Assinatura encontrada.", ASSINATURA_FALSA))
+      : r.fulfill({ status: 404, json: { sucesso: false, mensagem: "Proposta ainda não assinada.", dados: null, erros: [] } });
+  });
+  await page.route("**/api/orcamentos/*/aprovar", (r) => {
+    estado.status = "APROVADO";
+    return r.fulfill(ok("Orçamento aprovado.", { status: "APROVADO" }));
+  });
   await page.route("**/api/orcamentos/*/proposta.pdf", (r) => {
     estado.pdfs++;
     return r.fulfill({ status: 200, contentType: "application/pdf", body: "%PDF-1.4\n%%EOF" });

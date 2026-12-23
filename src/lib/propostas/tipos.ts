@@ -1,5 +1,11 @@
 import type { StatusOrcamento } from "@/lib/orcamentos/tipos";
 
+/** Resumo da assinatura que a proposta traz: sem a imagem, que vem de `GET /assinatura`. */
+export type ResumoAssinatura = { assinadoEmTexto: string; assinadoPor: string; codigoVerificacao: string };
+
+/** Assinatura registrada, como a API devolve (sem IP, aparelho nem hash do documento). */
+export type AssinaturaDTO = ResumoAssinatura & { assinadoEm: string; imagemPng: string };
+
 /** Folha da proposta como a API devolve: o mesmo conteúdo do PDF, sem dados de contato do cliente. */
 export type PropostaDTO = {
   numeroFormatado: string;
@@ -12,7 +18,7 @@ export type PropostaDTO = {
   valorItens: string;
   instalacao: { percentual: string; valor: string };
   valorTotal: string;
-  assinatura?: unknown;
+  assinatura?: ResumoAssinatura | null;
 };
 
 /** Resultado do envio. O link público e a URL do WhatsApp trazem o token: nunca vão para log nem armazenamento. */
@@ -40,6 +46,8 @@ export type PropostaView = {
   percentualInstalacao: string;
   valorInstalacao: string;
   valorTotal: string;
+  /** Presente quando a proposta já foi assinada. */
+  assinatura?: ResumoAssinatura | null;
 };
 
 export function deApi(d: PropostaDTO): PropostaView {
@@ -54,6 +62,7 @@ export function deApi(d: PropostaDTO): PropostaView {
     percentualInstalacao: d.instalacao.percentual,
     valorInstalacao: d.instalacao.valor,
     valorTotal: d.valorTotal,
+    assinatura: d.assinatura ?? null,
   };
 }
 
@@ -68,6 +77,13 @@ export const MSG_PROPOSTA = {
   slogan: "Tudo em vidros em um só lugar",
   dadosLocais: "Mostrando os dados guardados neste aparelho.",
   naoEncontrado: "Orçamento não encontrado neste aparelho.",
+  assinaturaSemConexao: "A assinatura exige conexão.",
+  assinaturaRascunho: "Envie a proposta para colher a assinatura.",
+  assinaturaSincronizar: "Sincronize o orçamento antes de assinar.",
+  assinaturaFalha: "Não foi possível registrar a assinatura. Tente novamente.",
+  jaAssinada: "Proposta já assinada.",
+  aprovarSemConexao: "Aprovar exige conexão.",
+  assinaturaTexto: "Ao assinar, o cliente confirma que leu e concorda com esta proposta.",
   recusado: "Orçamento recusado: só visualização e PDF.",
 } as const;
 
