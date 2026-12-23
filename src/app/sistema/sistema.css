@@ -1,0 +1,69 @@
+.app {
+  --brand: #100072;
+  --brand-2: #2a1a9e;
+  --glass: #27b4d8;
+  --glass-soft: #e3f6fb;
+  --bg: #f3f4fa;
+  --mut: #6b6a85;
+  --line: #e4e4ef;
+  --bad: #d6455d;
+  min-height: 100dvh;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+}
+:where(.app) button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+:where(.app) input { font: inherit; color: inherit; }
+:where(.app) h2 { font-size: 20px; margin: 0 0 4px; }
+:where(.app) .sub { color: var(--mut); font-size: 13px; margin: 0 0 14px; }
+:where(.app) label { font-size: 12px; color: var(--mut); font-weight: 600; display: block; margin-bottom: 4px; }
+.splash { margin: auto; color: var(--mut); font-size: 14px; }
+
+.f { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+.f:focus-visible, .app button:focus-visible, .app a:focus-visible { outline: 2px solid var(--glass); outline-offset: 2px; }
+.btn { background: var(--brand); color: #fff; border-radius: 12px; padding: 12px 16px; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; }
+.btn.block { width: 100%; }
+.btn:disabled { opacity: 0.55; cursor: default; }
+.card { background: #fff; border-radius: 16px; padding: 14px; box-shadow: 0 1px 2px rgba(20, 10, 80, 0.06); }
+.card h3 { font-size: 14px; color: var(--mut); font-weight: 600; margin: 0 0 8px; }
+.vazio { margin: 0; font-size: 13px; color: var(--mut); }
+
+/* login */
+.login { flex: 1; display: flex; flex-direction: column; background: var(--bg); min-width: 0; }
+.login-brand { position: relative; background: linear-gradient(160deg, var(--brand), var(--brand-2)); color: #fff; padding: 48px 24px 56px; text-align: center; }
+.login-brand img.full { width: min(260px, 72%); height: auto; display: block; margin: 12px auto 0; }
+.login-brand .back { position: absolute; left: 16px; top: 14px; color: #fff; opacity: 0.85; font-size: 12px; font-weight: 600; text-decoration: none; }
+.login-form { background: #fff; border-radius: 24px 24px 0 0; margin-top: -24px; padding: 24px 22px 28px; flex: 1; min-width: 0; }
+.login-form h2 { font-size: 22px; }
+.pw { position: relative; }
+.pw .f { padding-right: 84px; }
+.pw button { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); padding: 6px 10px; font-size: 12px; font-weight: 700; color: var(--brand); }
+.login-opts { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin: 12px 0 14px; font-size: 13px; }
+.chk { display: flex; align-items: center; gap: 6px; margin: 0; color: #15132b; font-weight: 500; font-size: 13px; }
+.lnk { color: var(--brand); font-weight: 700; font-size: 13px; padding: 4px 0; }
+.erro { background: #fbe2e7; color: var(--bad); border-radius: 10px; padding: 10px 12px; font-size: 13px; font-weight: 600; margin-bottom: 12px; }
+.aviso { background: #fdf0d0; color: #7a5200; border-radius: 10px; padding: 10px 12px; font-size: 13px; font-weight: 600; margin-bottom: 12px; }
+.aviso-topo { margin: 12px 16px 0; }
+.login-foot { font-size: 11px; color: var(--mut); text-align: center; margin: 16px 0 0; line-height: 1.5; }
+@media (min-width: 700px) {
+  .login { flex-direction: row; }
+  .login-brand { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 40px; }
+  .login-brand img.full { width: min(340px, 80%); }
+  .login-form { flex: 1; border-radius: 0; margin: 0; display: flex; flex-direction: column; justify-content: center; padding: 40px 8%; max-width: 520px; }
+}
+
+/* casca do sistema */
+.shell { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.top { position: relative; background: var(--brand); color: #fff; display: flex; align-items: center; gap: 10px; padding: 14px 16px; }
+.top img { width: 34px; height: 34px; border-radius: 9px; }
+.top h1 { font-size: 17px; flex: 1; margin: 0; min-width: 0; }
+.top h1 small { display: block; font-size: 11px; font-weight: 500; opacity: 0.7; }
+.top .ava { width: 36px; height: 36px; border-radius: 50%; background: var(--glass); display: grid; place-items: center; font-weight: 700; font-size: 13px; color: #fff; }
+.menu { position: absolute; right: 12px; top: 58px; z-index: 20; background: #fff; color: #15132b; border-radius: 12px; box-shadow: 0 8px 24px rgba(16, 0, 114, 0.25); padding: 12px; display: flex; flex-direction: column; gap: 4px; width: min(240px, calc(100vw - 24px)); }
+.menu span { font-size: 12px; color: var(--mut); word-break: break-all; }
+.menu .pill { align-self: flex-start; margin-top: 4px; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--glass-soft); color: #0b7894; word-break: normal; }
+.menu .menu-aviso { color: #7a5200; word-break: normal; margin-top: 6px; }
+.menu button { margin-top: 8px; padding: 10px; border-radius: 8px; background: var(--glass-soft); color: var(--brand); font-weight: 700; }
+.content { flex: 1; padding: 16px; min-width: 0; }
+@media (min-width: 700px) { .content { padding: 22px; } }
