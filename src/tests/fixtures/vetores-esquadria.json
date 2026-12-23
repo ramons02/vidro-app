@@ -1,0 +1,87 @@
+{
+  "versao": 1,
+  "descricao": "Vetores da regra de calculo da esquadria de aluminio (HU-12). Copia identica em vidro-app/src/tests/fixtures. Decimais em texto com ponto.",
+  "esquadria": [
+    {
+      "caso": "V1", "folhas": 4, "meiaEsquadria": true, "linha": "Suprema 25", "precoMetro": "38.00", "trespasseCm": "3.0", "descontoAlturaCm": "4.0",
+      "larguraCm": "200.0", "alturaCm": "120.0", "quantidade": 1, "precoM2Vidro": "380.00",
+      "cortes": [
+        { "peca": "Marco superior/inferior", "perfil": "Marco Suprema 25", "quantidade": 2, "medidaCm": "200.0", "anguloGraus": 45 },
+        { "peca": "Marco lateral", "perfil": "Marco Suprema 25", "quantidade": 2, "medidaCm": "120.0", "anguloGraus": 45 },
+        { "peca": "Folha travessa", "perfil": "Travessa Suprema 25", "quantidade": 8, "medidaCm": "53.0", "anguloGraus": 90 },
+        { "peca": "Folha montante", "perfil": "Montante Suprema 25", "quantidade": 8, "medidaCm": "116.0", "anguloGraus": 90 }
+      ],
+      "perfilTotalM": "19.920", "perfilTotalExibicao": "19.92", "valorPerfil": "756.96", "valorVidro": "912.00", "valorItem": "1668.96"
+    },
+    {
+      "caso": "V2", "folhas": 2, "meiaEsquadria": true, "linha": "Gold 30", "precoMetro": "52.00", "trespasseCm": "3.5", "descontoAlturaCm": "4.5",
+      "larguraCm": "150.0", "alturaCm": "100.0", "quantidade": 2, "precoM2Vidro": "420.00",
+      "cortes": [
+        { "peca": "Marco superior/inferior", "perfil": "Marco Gold 30", "quantidade": 4, "medidaCm": "150.0", "anguloGraus": 45 },
+        { "peca": "Marco lateral", "perfil": "Marco Gold 30", "quantidade": 4, "medidaCm": "100.0", "anguloGraus": 45 },
+        { "peca": "Folha travessa", "perfil": "Travessa Gold 30", "quantidade": 8, "medidaCm": "78.5", "anguloGraus": 90 },
+        { "peca": "Folha montante", "perfil": "Montante Gold 30", "quantidade": 8, "medidaCm": "95.5", "anguloGraus": 90 }
+      ],
+      "perfilTotalM": "23.920", "perfilTotalExibicao": "23.92", "valorPerfil": "1243.84", "valorVidro": "1260.00", "valorItem": "2503.84"
+    },
+    {
+      "caso": "V3", "folhas": 3, "meiaEsquadria": true, "linha": "Suprema 25", "precoMetro": "38.00", "trespasseCm": "3.0", "descontoAlturaCm": "4.0",
+      "larguraCm": "100.0", "alturaCm": "120.0", "quantidade": 1, "precoM2Vidro": "380.00",
+      "cortes": [
+        { "peca": "Marco superior/inferior", "perfil": "Marco Suprema 25", "quantidade": 2, "medidaCm": "100.0", "anguloGraus": 45 },
+        { "peca": "Marco lateral", "perfil": "Marco Suprema 25", "quantidade": 2, "medidaCm": "120.0", "anguloGraus": 45 },
+        { "peca": "Folha travessa", "perfil": "Travessa Suprema 25", "quantidade": 6, "medidaCm": "36.3", "anguloGraus": 90 },
+        { "peca": "Folha montante", "perfil": "Montante Suprema 25", "quantidade": 6, "medidaCm": "116.0", "anguloGraus": 90 }
+      ],
+      "perfilTotalM": "13.538", "perfilTotalExibicao": "13.54", "valorPerfil": "514.44", "valorVidro": "456.00", "valorItem": "970.44"
+    },
+    {
+      "caso": "V4", "folhas": 2, "meiaEsquadria": true, "linha": "Suprema 25", "precoMetro": "38.00", "trespasseCm": "3.0", "descontoAlturaCm": "4.0",
+      "larguraCm": "100.5", "alturaCm": "120.0", "quantidade": 1, "precoM2Vidro": "380.00",
+      "cortes": [
+        { "peca": "Marco superior/inferior", "perfil": "Marco Suprema 25", "quantidade": 2, "medidaCm": "100.5", "anguloGraus": 45 },
+        { "peca": "Marco lateral", "perfil": "Marco Suprema 25", "quantidade": 2, "medidaCm": "120.0", "anguloGraus": 45 },
+        { "peca": "Folha travessa", "perfil": "Travessa Suprema 25", "quantidade": 4, "medidaCm": "53.3", "anguloGraus": 90 },
+        { "peca": "Folha montante", "perfil": "Montante Suprema 25", "quantidade": 4, "medidaCm": "116.0", "anguloGraus": 90 }
+      ],
+      "perfilTotalM": "11.182", "perfilTotalExibicao": "11.18", "valorPerfil": "424.92", "valorVidro": "458.28", "valorItem": "883.20"
+    },
+    {
+      "caso": "V5", "folhas": 1, "meiaEsquadria": true, "linha": "Suprema 25", "precoMetro": "38.00", "trespasseCm": "3.0", "descontoAlturaCm": "4.0",
+      "larguraCm": "60.0", "alturaCm": "40.0", "quantidade": 1, "precoM2Vidro": "380.00",
+      "cortes": [
+        { "peca": "Marco superior/inferior", "perfil": "Marco Suprema 25", "quantidade": 2, "medidaCm": "60.0", "anguloGraus": 45 },
+        { "peca": "Marco lateral", "perfil": "Marco Suprema 25", "quantidade": 2, "medidaCm": "40.0", "anguloGraus": 45 },
+        { "peca": "Folha travessa", "perfil": "Travessa Suprema 25", "quantidade": 2, "medidaCm": "63.0", "anguloGraus": 90 },
+        { "peca": "Folha montante", "perfil": "Montante Suprema 25", "quantidade": 2, "medidaCm": "36.0", "anguloGraus": 90 }
+      ],
+      "perfilTotalM": "3.980", "perfilTotalExibicao": "3.98", "valorPerfil": "151.24", "valorVidro": "91.20", "valorItem": "242.44"
+    },
+    {
+      "caso": "V6", "folhas": 2, "meiaEsquadria": false, "linha": "Suprema 25", "precoMetro": "38.00", "trespasseCm": "3.0", "descontoAlturaCm": "4.0",
+      "larguraCm": "100.0", "alturaCm": "100.0", "quantidade": 1, "precoM2Vidro": "380.00",
+      "cortes": [
+        { "peca": "Marco superior/inferior", "perfil": "Marco Suprema 25", "quantidade": 2, "medidaCm": "100.0", "anguloGraus": 90 },
+        { "peca": "Marco lateral", "perfil": "Marco Suprema 25", "quantidade": 2, "medidaCm": "100.0", "anguloGraus": 90 },
+        { "peca": "Folha travessa", "perfil": "Travessa Suprema 25", "quantidade": 4, "medidaCm": "53.0", "anguloGraus": 90 },
+        { "peca": "Folha montante", "perfil": "Montante Suprema 25", "quantidade": 4, "medidaCm": "96.0", "anguloGraus": 90 }
+      ],
+      "perfilTotalM": "9.960", "perfilTotalExibicao": "9.96", "valorPerfil": "378.48", "valorVidro": "380.00", "valorItem": "758.48"
+    },
+    {
+      "caso": "V8", "folhas": 4, "meiaEsquadria": true, "linha": "Linha 32 Pesada", "precoMetro": "64.00", "trespasseCm": "4.0", "descontoAlturaCm": "5.0",
+      "larguraCm": "200.0", "alturaCm": "120.0", "quantidade": 1, "precoM2Vidro": "380.00",
+      "cortes": [
+        { "peca": "Marco superior/inferior", "perfil": "Marco Linha 32 Pesada", "quantidade": 2, "medidaCm": "200.0", "anguloGraus": 45 },
+        { "peca": "Marco lateral", "perfil": "Marco Linha 32 Pesada", "quantidade": 2, "medidaCm": "120.0", "anguloGraus": 45 },
+        { "peca": "Folha travessa", "perfil": "Travessa Linha 32 Pesada", "quantidade": 8, "medidaCm": "54.0", "anguloGraus": 90 },
+        { "peca": "Folha montante", "perfil": "Montante Linha 32 Pesada", "quantidade": 8, "medidaCm": "115.0", "anguloGraus": 90 }
+      ],
+      "perfilTotalM": "19.920", "perfilTotalExibicao": "19.92", "valorPerfil": "1274.88", "valorVidro": "912.00", "valorItem": "2186.88"
+    }
+  ],
+  "erros": [
+    { "caso": "V7", "folhas": 2, "meiaEsquadria": true, "linha": "Suprema 25", "precoMetro": "38.00", "trespasseCm": "3.0", "descontoAlturaCm": "4.0", "larguraCm": "100.0", "alturaCm": "4.0", "quantidade": 1, "mensagem": "A altura deve ser maior que o desconto da linha (4 cm)." },
+    { "caso": "V7b", "folhas": 2, "meiaEsquadria": true, "linha": "Gold 30", "precoMetro": "52.00", "trespasseCm": "3.5", "descontoAlturaCm": "4.5", "larguraCm": "100.0", "alturaCm": "3.0", "quantidade": 1, "mensagem": "A altura deve ser maior que o desconto da linha (4,5 cm)." }
+  ]
+}

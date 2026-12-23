@@ -8,8 +8,11 @@ export type PedidoItem = {
   /** Identificador do item no servidor; ausente em item novo. */
   id?: number;
   idLocal: string;
-  tipo: "VIDRO";
+  tipo: "VIDRO" | "ESQUADRIA";
+  /** Vidro do item; na esquadria, o vidro do vão. */
   materialId: number;
+  /** Só em esquadria: o servidor calcula cortes, perfil e valores a partir destas escolhas. */
+  esquadria?: { tipologiaId: number; linhaId: number; corId: number };
   larguraCm: string;
   alturaCm: string;
   quantidade: number;

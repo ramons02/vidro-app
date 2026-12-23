@@ -23,7 +23,59 @@ export const CLIENTES = [
   { id: 9, nome: "Antiga Ltda", telefone: null, email: null, endereco: null, cidade: null, ativo: false, idLocal: null },
 ];
 
-type PedidoItem = { materialId: number; larguraCm: string; alturaCm: string; quantidade: number };
+export const LINHAS = [
+  { id: 2, nome: "Suprema 25", precoMetro: "38.00", trespasseCm: "3.0", descontoAlturaCm: "4.0", ativo: true, dataHoraCriacao: AGORA, dataHoraAtualizacao: AGORA },
+  { id: 3, nome: "Gold 30", precoMetro: "52.00", trespasseCm: "3.5", descontoAlturaCm: "4.5", ativo: true, dataHoraCriacao: AGORA, dataHoraAtualizacao: AGORA },
+];
+
+export const TIPOLOGIAS = [
+  {
+    id: 7,
+    nome: "Janela 4 folhas",
+    categoria: "ALUMINIO",
+    folhas: 4,
+    modelo: "JANELA",
+    propria: false,
+    linhaAluminioId: 2,
+    linhaAluminioNome: "Suprema 25",
+    trespasseCm: null,
+    descontoAlturaCm: null,
+    meiaEsquadria: true,
+    ativo: true,
+    dataHoraCriacao: AGORA,
+  },
+  {
+    id: 9,
+    nome: "Box 2 folhas",
+    categoria: "VIDRO_TEMPERADO",
+    folhas: 2,
+    modelo: "BOX",
+    propria: false,
+    linhaAluminioId: null,
+    linhaAluminioNome: null,
+    trespasseCm: null,
+    descontoAlturaCm: null,
+    meiaEsquadria: null,
+    ativo: true,
+    dataHoraCriacao: AGORA,
+  },
+];
+
+export const CORES = [
+  { id: 1, nome: "Branco" },
+  { id: 2, nome: "Preto" },
+  { id: 3, nome: "Bronze" },
+  { id: 4, nome: "Natural anodizado" },
+];
+
+type PedidoItem = {
+  tipo?: string;
+  materialId: number;
+  larguraCm: string;
+  alturaCm: string;
+  quantidade: number;
+  esquadria?: { tipologiaId: number; linhaId: number; corId: number };
+};
 type Pedido = { idLocal: string; clienteId: number; descricao: string; percentualInstalacao: string; validadeDias: number; versao?: number; itens: PedidoItem[] };
 
 /** Arredondamento HALF_UP em inteiros (centavos), só para o servidor falso. */
@@ -32,10 +84,50 @@ function dto(p: Pedido, id: number, numero: number, versao: number) {
     const preco = Number(MATERIAIS.find((m) => m.id === i.materialId)!.preco) * 100;
     const areaMilesimos = Math.round((Number(i.larguraCm) * 10 * Number(i.alturaCm) * 10 * i.quantidade) / 100);
     const centavos = Math.round((areaMilesimos / 10000) * preco);
+    let esquadria: unknown = undefined;
+    let valorItemCent = centavos;
+    if (i.tipo === "ESQUADRIA" && i.esquadria) {
+      const tip = TIPOLOGIAS.find((t) => t.id === i.esquadria!.tipologiaId)!;
+      const lin = LINHAS.find((l) => l.id === i.esquadria!.linhaId)!;
+      const cor = CORES.find((c) => c.id === i.esquadria!.corId)!;
+      const L = Number(i.larguraCm);
+      const A = Number(i.alturaCm);
+      const t = Number(lin.trespasseCm);
+      const d = Number(lin.descontoAlturaCm);
+      const travessa = Math.round((L / tip.folhas + t) * 10) / 10;
+      const montante = Math.round((A - d) * 10) / 10;
+      const ang = tip.meiaEsquadria ? 45 : 90;
+      const cortes = [
+        { ordem: 1, peca: "Marco superior/inferior", perfil: "Marco " + lin.nome, quantidade: 2 * i.quantidade, medidaCm: L.toFixed(1), anguloGraus: ang },
+        { ordem: 2, peca: "Marco lateral", perfil: "Marco " + lin.nome, quantidade: 2 * i.quantidade, medidaCm: A.toFixed(1), anguloGraus: ang },
+        { ordem: 3, peca: "Folha travessa", perfil: "Travessa " + lin.nome, quantidade: 2 * tip.folhas * i.quantidade, medidaCm: travessa.toFixed(1), anguloGraus: 90 },
+        { ordem: 4, peca: "Folha montante", perfil: "Montante " + lin.nome, quantidade: 2 * tip.folhas * i.quantidade, medidaCm: montante.toFixed(1), anguloGraus: 90 },
+      ];
+      const somaMm = cortes.reduce((s, c) => s + Math.round(Number(c.medidaCm) * 10) * c.quantidade, 0);
+      const metros = somaMm / 1000;
+      const perfilCent = Math.round(metros * Number(lin.precoMetro) * 100);
+      valorItemCent = centavos + perfilCent;
+      esquadria = {
+        tipologiaId: tip.id,
+        tipologiaNome: tip.nome,
+        linhaId: lin.id,
+        linhaNome: lin.nome,
+        corId: cor.id,
+        corNome: cor.nome,
+        numFolhas: tip.folhas,
+        marcoMeiaEsquadria: tip.meiaEsquadria,
+        precoMetro: lin.precoMetro,
+        trespasseCm: lin.trespasseCm,
+        descontoAlturaCm: lin.descontoAlturaCm,
+        perfilTotalM: metros.toFixed(3),
+        valorPerfil: (perfilCent / 100).toFixed(2),
+        cortes,
+      };
+    }
     return {
       id: 90 + n,
       posicao: n + 1,
-      tipo: "VIDRO",
+      tipo: i.tipo ?? "VIDRO",
       materialId: i.materialId,
       vidroNome: MATERIAIS.find((m) => m.id === i.materialId)!.nome,
       vidroPrecoM2: MATERIAIS.find((m) => m.id === i.materialId)!.preco,
@@ -44,7 +136,8 @@ function dto(p: Pedido, id: number, numero: number, versao: number) {
       quantidade: i.quantidade,
       areaM2: (areaMilesimos / 10000).toFixed(4),
       valorVidro: (centavos / 100).toFixed(2),
-      valorItem: (centavos / 100).toFixed(2),
+      valorItem: (valorItemCent / 100).toFixed(2),
+      ...(esquadria ? { esquadria } : {}),
     };
   });
   const itensC = itens.reduce((s, i) => s + Math.round(Number(i.valorItem) * 100), 0);
@@ -77,6 +170,9 @@ export async function simularOrcamentos(page: Page) {
   await simularSessao(page);
   await page.route("**/api/materiais**", (r) => r.fulfill(respostaOk("Materiais listados.", MATERIAIS)));
   await page.route("**/api/clientes**", (r) => r.fulfill(respostaOk("Clientes listados.", CLIENTES)));
+  await page.route("**/api/linhas-aluminio**", (r) => r.fulfill(respostaOk("Linhas listadas.", LINHAS)));
+  await page.route("**/api/tipologias**", (r) => r.fulfill(respostaOk("Tipologias listadas.", TIPOLOGIAS)));
+  await page.route("**/api/cores-aluminio**", (r) => r.fulfill(respostaOk("Cores listadas.", CORES)));
   await page.route("**/api/orcamentos**", async (rota: Route) => {
     const req = rota.request();
     const caminho = new URL(req.url()).pathname;

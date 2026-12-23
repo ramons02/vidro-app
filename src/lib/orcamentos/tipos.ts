@@ -1,22 +1,58 @@
 export type StatusOrcamento = "RASCUNHO" | "ENVIADO" | "APROVADO" | "RECUSADO";
 
-/** Item de vidro como o aparelho guarda: os campos de medida ficam como o usuário digitou (pt-BR). */
+export type TipoItem = "VIDRO" | "ESQUADRIA";
+
+/** Escolhas da esquadria de alumínio (HU-12). Trespasse, desconto, preço e cortes vêm sempre do cadastro. */
+export type EsquadriaLocal = { tipologiaId: number | null; linhaId: number | null; corId: number | null };
+
+/**
+ * Item de vidro ou de esquadria como o aparelho guarda: os campos de medida ficam como o usuário digitou (pt-BR).
+ * Na esquadria, `materialId` é o vidro e `esquadria` traz tipologia, linha e cor; em vidro, `esquadria` não existe.
+ */
 export type ItemLocal = {
   idLocal: string;
   /** Identificador do item no servidor, depois da primeira sincronização. */
   idServidor?: number;
-  tipo: "VIDRO";
+  tipo: TipoItem;
+  esquadria?: EsquadriaLocal;
   materialId: number | null;
   larguraCm: string;
   alturaCm: string;
   quantidade: string;
 };
 
+export type CorteDTO = {
+  ordem: number;
+  peca: string;
+  perfil: string;
+  quantidade: number;
+  medidaCm: string;
+  anguloGraus: number;
+};
+
+/** Bloco da esquadria devolvido pela API, com o que foi congelado no item. */
+export type EsquadriaDTO = {
+  tipologiaId: number;
+  tipologiaNome: string;
+  linhaId: number;
+  linhaNome: string;
+  corId: number;
+  corNome: string;
+  numFolhas: number;
+  marcoMeiaEsquadria: boolean;
+  precoMetro: string;
+  trespasseCm: string;
+  descontoAlturaCm: string;
+  perfilTotalM: string;
+  valorPerfil: string;
+  cortes: CorteDTO[];
+};
+
 /** Item do orçamento devolvido pela API. Decimais são texto com ponto. */
 export type ItemDTO = {
   id: number;
   posicao: number;
-  tipo: "VIDRO" | "ESQUADRIA";
+  tipo: TipoItem;
   materialId: number;
   vidroNome: string;
   vidroPrecoM2: string;
@@ -26,6 +62,8 @@ export type ItemDTO = {
   areaM2: string;
   valorVidro: string;
   valorItem: string;
+  /** Presente só no item de esquadria. */
+  esquadria?: EsquadriaDTO | null;
 };
 
 export type OrcamentoDTO = {

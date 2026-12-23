@@ -5,14 +5,17 @@ import { MSG } from "@/lib/auth/api";
 import { expirarSessao } from "@/lib/auth/sessao";
 import { buscarOrcamento } from "@/lib/orcamentos/api";
 import { areaParaExibicao, type ResultadoOrcamento } from "@/lib/orcamentos/calculo";
+import { escolhasPadrao, carregarParametros, type Parametros } from "@/lib/orcamentos/parametros";
 import { carregarCatalogo, type Catalogo } from "@/lib/orcamentos/catalogo";
 import { lerPercentual, lerValidade, MSG_ORC } from "@/lib/orcamentos/entrada";
-import { gravarRascunho, itemVazio, lerRascunho, removerItemLocal } from "@/lib/orcamentos/local";
+import { gravarRascunho, itemVazio, lerRascunho, removerItemLocal, trocarTipoItem } from "@/lib/orcamentos/local";
 import { montarResumo } from "@/lib/orcamentos/resumo";
+import { MSG_PARAMETROS } from "@/lib/orcamentos/parametros";
 import { sincronizar } from "@/lib/orcamentos/sincronia";
-import type { ItemLocal, OrcamentoDTO, OrcamentoLocal, StatusOrcamento } from "@/lib/orcamentos/tipos";
+import type { EsquadriaLocal, ItemDTO, ItemLocal, OrcamentoDTO, OrcamentoLocal, StatusOrcamento, TipoItem } from "@/lib/orcamentos/tipos";
 import { useOnline } from "@/lib/useOnline";
 import CamposOrcamento, { type DadosCampos, type ErrosCampos } from "./CamposOrcamento";
+import ItemEsquadria, { RodapeEsquadria, type ExibicaoEsquadria } from "./ItemEsquadria";
 import ItemVidro from "./ItemVidro";
 import ResumoOrcamento from "./ResumoOrcamento";
 
@@ -42,7 +45,8 @@ function doServidor(d: OrcamentoDTO): OrcamentoLocal {
     itens: d.itens.map((i) => ({
       idLocal: `${d.idLocal}-${i.id}`,
       idServidor: i.id,
-      tipo: "VIDRO",
+      tipo: i.tipo,
+      ...(i.esquadria ? { esquadria: { tipologiaId: i.esquadria.tipologiaId, linhaId: i.esquadria.linhaId, corId: i.esquadria.corId } } : {}),
       materialId: i.materialId,
       larguraCm: i.larguraCm.replace(".", ","),
       alturaCm: i.alturaCm.replace(".", ","),
@@ -64,12 +68,33 @@ function totaisDoServidor(d: OrcamentoDTO): ResultadoOrcamento {
   };
 }
 
-/** Motivo que impede o envio: cliente ou tipo de vidro inativo. Vazio quando nada impede. */
-function bloqueioDe(o: OrcamentoLocal, c: Catalogo | null): string {
-  if (!c) return "";
-  if (o.clienteId !== null && c.clientes.some((x) => x.id === o.clienteId && !x.ativo)) return MSG_ORC.clienteInativo;
-  if (o.itens.some((i) => c.materiais.some((m) => m.id === i.materialId && !m.ativo))) return MSG_ORC.materialInativo;
+/** Motivo que impede o envio: cliente, tipo de vidro, tipologia ou linha inativos. Vazio quando nada impede. */
+function bloqueioDe(o: OrcamentoLocal, c: Catalogo | null, p: Parametros | null): string {
+  if (c) {
+    if (o.clienteId !== null && c.clientes.some((x) => x.id === o.clienteId && !x.ativo)) return MSG_ORC.clienteInativo;
+    if (o.itens.some((i) => c.materiais.some((m) => m.id === i.materialId && !m.ativo))) return MSG_ORC.materialInativo;
+  }
+  if (p) {
+    for (const i of o.itens) {
+      if (i.tipo !== "ESQUADRIA" || !i.esquadria) continue;
+      if (i.esquadria.tipologiaId !== null && !p.tipologias.some((t) => t.id === i.esquadria?.tipologiaId)) return MSG_PARAMETROS.tipologiaInvalida;
+      if (i.esquadria.linhaId !== null && !p.linhas.some((l) => l.id === i.esquadria?.linhaId && l.ativo)) return MSG_PARAMETROS.linhaInativa;
+    }
+  }
   return "";
+}
+
+/** Valores mostrados no item de esquadria quando o servidor já gravou o item. */
+function exibicaoDoServidor(i: ItemDTO): ExibicaoEsquadria | null {
+  if (!i.esquadria) return null;
+  return {
+    cortes: i.esquadria.cortes.map((c) => ({ peca: c.peca, quantidade: c.quantidade, medidaCm: c.medidaCm, anguloGraus: c.anguloGraus })),
+    perfilTotalExibicao: areaParaExibicao(i.esquadria.perfilTotalM),
+    valorPerfil: i.esquadria.valorPerfil,
+    valorVidro: i.valorVidro,
+    linhaNome: i.esquadria.linhaNome,
+    corNome: i.esquadria.corNome,
+  };
 }
 
 type Carga = { estado: "carregando" } | { estado: "naoEncontrado" } | { estado: "ok" };
@@ -83,6 +108,7 @@ export default function EditorOrcamento({ referencia }: { referencia: string }) 
   const [carga, setCarga] = useState<Carga>({ estado: "carregando" });
   const [orc, setOrc] = useState<OrcamentoLocal | null>(null);
   const [catalogo, setCatalogo] = useState<Catalogo | null>(null);
+  const [parametros, setParametros] = useState<Parametros | null>(null);
   const [aviso, setAviso] = useState("");
   const [falha, setFalha] = useState("");
   const [enviadoUmaVez, setEnviadoUmaVez] = useState(false);
@@ -90,12 +116,14 @@ export default function EditorOrcamento({ referencia }: { referencia: string }) 
   const sujo = useRef(false);
   const temporizador = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const catalogoRef = useRef<Catalogo | null>(null);
+  const parametrosRef = useRef<Parametros | null>(null);
   const onlineRef = useRef(online);
 
   useEffect(() => {
     onlineRef.current = online;
     catalogoRef.current = catalogo;
-  }, [online, catalogo]);
+    parametrosRef.current = parametros;
+  }, [online, catalogo, parametros]);
 
   // Abre o rascunho do aparelho; sem ele, e com conexão, busca o orçamento no servidor.
   useEffect(() => {
@@ -168,7 +196,7 @@ export default function EditorOrcamento({ referencia }: { referencia: string }) 
       for (let tentativa = 0; tentativa < 3; tentativa++) {
         const o = atual.current;
         if (!o || o.status !== "RASCUNHO" || !onlineRef.current) return;
-        if (bloqueioDe(o, catalogoRef.current)) return;
+        if (bloqueioDe(o, catalogoRef.current, parametrosRef.current)) return;
         const r = await sincronizar(id);
         aplicarResultado(id);
         if (r.estado === "sessao") return expirarSessao(MSG.sessao);
@@ -205,8 +233,11 @@ export default function EditorOrcamento({ referencia }: { referencia: string }) 
   useEffect(() => {
     if (carga.estado !== "ok" || !catalogo || !online) return;
     const o = atual.current;
-    if (o && o.status === "RASCUNHO" && !o.sincronizado) void enviar(o.idLocal);
-  }, [carga.estado, catalogo, online, enviar]);
+    if (!o || o.status !== "RASCUNHO" || o.sincronizado) return;
+    // Com esquadria, espera as tipologias e linhas chegarem para conferir se ainda estão ativas.
+    if (o.itens.some((i) => i.tipo === "ESQUADRIA") && !parametros) return;
+    void enviar(o.idLocal);
+  }, [carga.estado, catalogo, parametros, online, enviar]);
 
   // Ao sair da tela ou esconder o aplicativo, guarda na hora.
   useEffect(() => {
@@ -223,16 +254,45 @@ export default function EditorOrcamento({ referencia }: { referencia: string }) 
     };
   }, [salvarAgora]);
 
-  function alterar(fn: (o: OrcamentoLocal) => OrcamentoLocal) {
+  const alterar = useCallback(
+    (fn: (o: OrcamentoLocal) => OrcamentoLocal) => {
+      const o = atual.current;
+      if (!o || o.status !== "RASCUNHO") return;
+      const novo = { ...fn(o), sincronizado: false, ultimaAlteracao: new Date().toISOString() };
+      atual.current = novo;
+      sujo.current = true;
+      setOrc(novo);
+      clearTimeout(temporizador.current);
+      temporizador.current = setTimeout(() => salvarAgora(), PAUSA_MS);
+    },
+    [salvarAgora],
+  );
+
+  // Esquadria: tipologias, linhas e cores vêm da rede quando há conexão (e ficam guardadas no aparelho para o uso sem
+  // conexão) ou do aparelho quando o orçamento já tem esquadria.
+  const temEsquadria = orc?.itens.some((i) => i.tipo === "ESQUADRIA") ?? false;
+  useEffect(() => {
+    if (!temEsquadria && !online) return;
+    let vivo = true;
+    void carregarParametros().then((r) => {
+      if (!vivo) return;
+      if (r.estado === "sessao") return expirarSessao(MSG.sessao);
+      setParametros(r.parametros);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [temEsquadria, online]);
+
+  // Item de esquadria sem escolhas completas: completa com a tipologia, a linha e a cor padrão.
+  useEffect(() => {
     const o = atual.current;
-    if (!o || o.status !== "RASCUNHO") return;
-    const novo = { ...fn(o), sincronizado: false, ultimaAlteracao: new Date().toISOString() };
-    atual.current = novo;
-    sujo.current = true;
-    setOrc(novo);
-    clearTimeout(temporizador.current);
-    temporizador.current = setTimeout(() => salvarAgora(), PAUSA_MS);
-  }
+    if (!parametros || !o || o.status !== "RASCUNHO") return;
+    const incompleto = (i: ItemLocal) =>
+      i.tipo === "ESQUADRIA" && (!i.esquadria || i.esquadria.tipologiaId === null || i.esquadria.linhaId === null || i.esquadria.corId === null);
+    if (!o.itens.some(incompleto)) return;
+    alterar((x) => ({ ...x, itens: x.itens.map((i) => (incompleto(i) ? { ...i, esquadria: escolhasPadrao(i.esquadria, parametros) } : i)) }));
+  }, [parametros, orc, alterar]);
 
   const materiais = useMemo(() => catalogo?.materiais ?? [], [catalogo]);
   const precoDe = useCallback(
@@ -240,8 +300,8 @@ export default function EditorOrcamento({ referencia }: { referencia: string }) 
     [materiais],
   );
   const resumo = useMemo(
-    () => (orc ? montarResumo(orc.itens, orc.percentualInstalacao, precoDe) : null),
-    [orc, precoDe],
+    () => (orc ? montarResumo(orc.itens, orc.percentualInstalacao, precoDe, parametros) : null),
+    [orc, precoDe, parametros],
   );
 
   if (carga.estado === "carregando") return <p className="splash">Carregando...</p>;
@@ -264,7 +324,7 @@ export default function EditorOrcamento({ referencia }: { referencia: string }) 
   const totais = srv ? totaisDoServidor(srv) : resumo.totais;
   const percentualMostrado = srv ? srv.percentualInstalacao : lerPercentual(orc.percentualInstalacao).ok ? (lerPercentual(orc.percentualInstalacao) as { valor: string }).valor : "0.00";
   const clienteInativo = orc.clienteId !== null && (catalogo?.clientes.some((c) => c.id === orc.clienteId && !c.ativo) ?? false);
-  const bloqueado = bloqueioDe(orc, catalogo);
+  const bloqueado = bloqueioDe(orc, catalogo, parametros);
 
   const errosCampos: ErrosCampos = {};
   if (enviadoUmaVez || orc.descricao !== "" || orc.clienteId !== null) {
@@ -323,7 +383,9 @@ export default function EditorOrcamento({ referencia }: { referencia: string }) 
         <div className="aviso" role="status">
           {bloqueado === MSG_ORC.clienteInativo
             ? "Troque o cliente inativo para enviar o orçamento."
-            : "Troque o tipo de vidro inativo para enviar o orçamento."}
+            : bloqueado === MSG_ORC.materialInativo
+            ? "Troque o tipo de vidro inativo para enviar o orçamento."
+            : "Troque a tipologia ou a linha inativa para enviar o orçamento."}
         </div>
       )}
 
@@ -342,7 +404,24 @@ export default function EditorOrcamento({ referencia }: { referencia: string }) 
         onSair={() => setEnviadoUmaVez(true)}
       />
 
-      {orc.itens.map((item, i) => (
+      {orc.itens.map((item, i) => {
+        const dtoItem = srv ? srv.itens[i] : null;
+        const exibicao: ExibicaoEsquadria | null =
+          item.tipo !== "ESQUADRIA"
+            ? null
+            : dtoItem
+              ? exibicaoDoServidor(dtoItem)
+              : resumo.itens[i].esquadria
+                ? {
+                    cortes: resumo.itens[i].esquadria.cortes,
+                    perfilTotalExibicao: resumo.itens[i].esquadria.perfilTotalExibicao,
+                    valorPerfil: resumo.itens[i].esquadria.valorPerfil,
+                    valorVidro: resumo.itens[i].esquadria.valorVidro,
+                    linhaNome: parametros?.linhas.find((l) => l.id === item.esquadria?.linhaId)?.nome ?? "",
+                    corNome: parametros?.cores.find((c) => c.id === item.esquadria?.corId)?.nome ?? "",
+                  }
+                : null;
+        return (
         <ItemVidro
           key={item.idLocal}
           indice={i}
@@ -358,8 +437,39 @@ export default function EditorOrcamento({ referencia }: { referencia: string }) 
             alterar((o) => ({ ...o, itens: o.itens.map((x) => (x.idLocal === item.idLocal ? ({ ...x, ...parcial } as ItemLocal) : x)) }))
           }
           onRemover={() => alterar((o) => removerItemLocal(o, item.idLocal))}
+          onTipo={(tipo: TipoItem) =>
+            alterar((o) => ({
+              ...o,
+              itens: o.itens.map((x) =>
+                x.idLocal === item.idLocal
+                  ? trocarTipoItem(x, tipo, tipo === "ESQUADRIA" && parametros ? escolhasPadrao(undefined, parametros) : undefined)
+                  : x,
+              ),
+            }))
+          }
+          topo={
+            item.tipo === "ESQUADRIA" ? (
+              <ItemEsquadria
+                esquadria={item.esquadria}
+                parametros={parametros}
+                avisos={resumo.itens[i].avisos}
+                somenteLeitura={leitura}
+                onAlterar={(parcial: Partial<EsquadriaLocal>) =>
+                  alterar((o) => ({
+                    ...o,
+                    itens: o.itens.map((x) =>
+                      x.idLocal === item.idLocal ? { ...x, esquadria: { tipologiaId: null, linhaId: null, corId: null, ...x.esquadria, ...parcial } } : x,
+                    ),
+                  }))
+                }
+              />
+            ) : undefined
+          }
+          avisoVao={resumo.itens[i].avisos.vao}
+          rodape={exibicao ? <RodapeEsquadria exibicao={exibicao} /> : undefined}
         />
-      ))}
+        );
+      })}
       {!leitura && (
         <button
           type="button"

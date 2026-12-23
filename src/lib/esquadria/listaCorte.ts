@@ -33,7 +33,7 @@ function round1(v: Decimal): string {
 
 /**
  * Lista de corte de uma esquadria: marco superior e inferior, marco lateral, folha travessa e folha montante.
- * travessa = round1(L / n + T); montante = round1(A - D); o marco usa L e A sem desconto.
+ * travessa = round1(L / n + T), com a divisão em escala 6 (HALF_UP), como na API; montante = round1(A - D); o marco usa L e A sem desconto.
  * Todos os valores vêm da entrada (linha e tipologia); nada é fixo aqui. Reaproveitada pelo orçamento de esquadria (HU-12).
  */
 export function listaDeCorte(e: EntradaListaCorte): LinhaCorte[] {
@@ -52,7 +52,7 @@ export function listaDeCorte(e: EntradaListaCorte): LinhaCorte[] {
     {
       peca: "Folha travessa",
       quantidade: 2 * n * q,
-      medida: round1(largura.dividedBy(n).plus(new D(e.trespasseCm))),
+      medida: round1(largura.dividedBy(n).toDecimalPlaces(6, Decimal.ROUND_HALF_UP).plus(new D(e.trespasseCm))),
       angulo: anguloFolha,
       aviso: undefined,
     },

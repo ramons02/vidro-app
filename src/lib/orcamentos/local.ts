@@ -1,5 +1,5 @@
 import { definirRascunhosPendentes } from "@/lib/auth/sessao";
-import type { ItemLocal, OrcamentoLocal } from "./tipos";
+import type { EsquadriaLocal, ItemLocal, OrcamentoLocal, TipoItem } from "./tipos";
 
 /**
  * Armazenamento local dos rascunhos de orçamento (FR-005, FR-006). Enquanto a base offline completa (HU-22)
@@ -49,8 +49,18 @@ export function gravarRascunho(o: OrcamentoLocal) {
   gravarTodos(lista);
 }
 
-export function itemVazio(materialId: number | null, parcial: Partial<Pick<ItemLocal, "larguraCm" | "alturaCm" | "quantidade">> = {}): ItemLocal {
+export function itemVazio(
+  materialId: number | null,
+  parcial: Partial<Pick<ItemLocal, "larguraCm" | "alturaCm" | "quantidade" | "tipo" | "esquadria">> = {},
+): ItemLocal {
   return { idLocal: novoId(), tipo: "VIDRO", materialId, larguraCm: "", alturaCm: "", quantidade: "1", ...parcial };
+}
+
+/** Troca o tipo do item. Voltar para vidro descarta os campos de esquadria (HU-12). */
+export function trocarTipoItem(item: ItemLocal, tipo: TipoItem, esquadria: EsquadriaLocal = { tipologiaId: null, linhaId: null, corId: null }): ItemLocal {
+  const { esquadria: _descartada, ...resto } = item;
+  void _descartada;
+  return tipo === "ESQUADRIA" ? { ...resto, tipo, esquadria } : { ...resto, tipo };
 }
 
 export type DadosNovo = {
@@ -59,7 +69,14 @@ export type DadosNovo = {
   descricao: string;
   percentualInstalacao: string;
   validadeDias: string;
-  item: { materialId: number | null; larguraCm: string; alturaCm: string; quantidade: string };
+  item: {
+    materialId: number | null;
+    larguraCm: string;
+    alturaCm: string;
+    quantidade: string;
+    tipo?: TipoItem;
+    esquadria?: EsquadriaLocal;
+  };
 };
 
 /** Rascunho novo: status Rascunho, sem número, com o item inicial e marcado como não sincronizado (FR-001). */

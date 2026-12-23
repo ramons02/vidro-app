@@ -8,6 +8,7 @@ import { paraCampo } from "@/lib/decimal";
 import { lerMedidaCalc, lerQuantidadeCalc } from "@/lib/calculadora/entrada";
 import { carregarCatalogo, type Catalogo } from "@/lib/orcamentos/catalogo";
 import { lerPercentual, lerValidade, MSG_ORC } from "@/lib/orcamentos/entrada";
+import { carregarParametros, escolhasPadrao, type Parametros } from "@/lib/orcamentos/parametros";
 import { gravarRascunho, novoRascunho } from "@/lib/orcamentos/local";
 import { useOnline } from "@/lib/useOnline";
 import CamposOrcamento, { type DadosCampos, type ErrosCampos } from "./CamposOrcamento";
@@ -46,6 +47,7 @@ export default function NovoOrcamento() {
   const [dados, setDados] = useState<DadosCampos>({ clienteId: null, descricao: "", ...PADRAO });
   const [erros, setErros] = useState<ErrosCampos>({});
   const [enviado, setEnviado] = useState(false);
+  const [parametros, setParametros] = useState<Parametros | null>(null);
   const [criado, setCriado] = useState<string | null>(null);
   const criando = useRef(false);
 
@@ -60,6 +62,19 @@ export default function NovoOrcamento() {
       vivo = false;
     };
   }, [online]);
+
+  // Veio da biblioteca (HU-08): confere a tipologia para abrir o primeiro item como esquadria ou vidro.
+  const tipologiaPedida = busca.get("tipologia");
+  useEffect(() => {
+    if (tipologiaPedida === null) return;
+    let vivo = true;
+    void carregarParametros().then((r) => {
+      if (vivo && r.estado === "ok") setParametros(r.parametros);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [tipologiaPedida]);
 
   const clientes = catalogo?.clientes.filter((c) => c.ativo) ?? [];
 
@@ -81,6 +96,8 @@ export default function NovoOrcamento() {
     const material = daCalculadora ?? catalogo?.vidros[0] ?? null;
     const q = busca.get("quantidade");
     const quantidade = q !== null && lerQuantidadeCalc(q).ok ? q.trim() : "1";
+    const idTipologia = tipologiaPedida !== null && /^\d+$/.test(tipologiaPedida) ? Number(tipologiaPedida) : null;
+    const aluminio = idTipologia !== null && parametros?.tipologias.some((t) => t.id === idTipologia);
     const rascunho = novoRascunho({
       clienteId: dados.clienteId,
       clienteNome: catalogo?.clientes.find((c) => c.id === dados.clienteId)?.nome ?? "",
@@ -92,6 +109,9 @@ export default function NovoOrcamento() {
         larguraCm: medidaDoEndereco(busca.get("largura"), "largura"),
         alturaCm: medidaDoEndereco(busca.get("altura"), "altura"),
         quantidade,
+        ...(aluminio && parametros
+          ? { tipo: "ESQUADRIA" as const, esquadria: escolhasPadrao({ tipologiaId: idTipologia, linhaId: null, corId: null }, parametros) }
+          : {}),
       },
     });
     gravarRascunho(rascunho);
