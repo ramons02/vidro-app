@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Proposta from "@/components/proposta/Proposta";
+import PlanoCorte from "@/components/relatorio/PlanoCorte";
 import ProjetoTempera from "@/components/relatorio/ProjetoTempera";
 import { lerRascunho } from "@/lib/orcamentos/local";
 import { abasRelatorio, MSG_EM_BREVE } from "@/lib/orcamentos/relatorio/abas";
@@ -14,7 +15,7 @@ function idServidor(referencia: string): number | null {
 
 /**
  * Relatório do orçamento aprovado (HU-15): quatro abas. A Proposta reaproveita a folha, o PDF e a assinatura
- * da HU-13 e da HU-14; a aba de têmpera é a da HU-16; as demais mostram "Disponível em breve." até as HUs 17 e 18.
+ * da HU-13 e da HU-14; as abas de têmpera e de plano de corte são as das HUs 16 e 17; a do guia mostra "Disponível em breve." até a HU-18.
  */
 export default function Relatorio({ referencia }: { referencia: string }) {
   const [ativa, setAtiva] = useState(abasRelatorio[0].id);
@@ -41,6 +42,8 @@ export default function Relatorio({ referencia }: { referencia: string }) {
       <div id="painel-relatorio" role="tabpanel" aria-labelledby={`aba-${aba.id}`}>
         {aba.id === "tempera" ? (
           <ProjetoTempera idServidor={idServidor(referencia)} />
+        ) : aba.id === "corte" ? (
+          <PlanoCorte idServidor={idServidor(referencia)} />
         ) : aba.disponivel ? (
           <Proposta referencia={referencia} />
         ) : (
