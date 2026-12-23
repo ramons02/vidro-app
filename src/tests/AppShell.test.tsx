@@ -80,3 +80,13 @@ describe("Mais: Materiais", () => {
     expect(screen.getByRole("link", { name: /Materiais/ })).toHaveAttribute("href", "/sistema/materiais");
   });
 });
+
+describe("Mais: Linhas de alumínio", () => {
+  it("tem o atalho Linhas de alumínio para /sistema/linhas-aluminio", () => {
+    render(<Mais />);
+    expect(screen.getByRole("link", { name: /Linhas de alumínio/ })).toHaveAttribute(
+      "href",
+      "/sistema/linhas-aluminio",
+    );
+  });
+});

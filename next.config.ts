@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Gera .next/standalone para a imagem de produção (a infra não precisa mais acrescentar esta linha).
+  output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
   // Em desenvolvimento a API roda em outra porta; o proxy mantém a mesma origem

@@ -166,3 +166,9 @@ select.f { appearance: auto; }
 .btn.perigo-borda { color: var(--bad); border-color: var(--bad); }
 .confirma p { font-size: 13px; margin: 0 0 8px; }
 @media (max-width: 699px) { .some-no-celular { display: none; } }
+
+/* linhas de alumínio */
+.linha { margin-bottom: 10px; }
+.linha.inativo { opacity: 0.7; }
+.linha-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.linha-topo h3 { font-size: 16px; color: #15132b; font-weight: 700; margin: 0 0 8px; overflow-wrap: anywhere; min-width: 0; }

@@ -61,3 +61,19 @@ export function escalar(valor: string, casas: number): bigint {
 export function paraCampo(valor: string): string {
   return valor.replace(".", ",");
 }
+
+/**
+ * Filtra o que se digita num campo decimal: só dígitos, um separador (vírgula ou ponto) e sinal de menos no início,
+ * com no máximo `casas` casas depois do separador. O que passa disso simplesmente não entra no campo.
+ */
+export function limitarEntradaDecimal(texto: string, casas: number): string {
+  let s = texto.replace(/[^\d.,-]/g, "");
+  const negativo = s.startsWith("-");
+  s = s.replace(/-/g, "");
+  const i = s.search(/[.,]/);
+  if (i >= 0) {
+    const frac = s.slice(i + 1).replace(/[.,]/g, "").slice(0, casas);
+    s = `${s.slice(0, i)}${casas > 0 ? s[i] + frac : ""}`;
+  }
+  return negativo ? `-${s}` : s;
+}
