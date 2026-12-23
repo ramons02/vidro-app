@@ -4,10 +4,11 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Icone, { type NomeIcone } from "./Icone";
 import AvisoConexao from "./offline/AvisoConexao";
+import AvisoConflito from "./offline/AvisoConflito";
+import { sincronizarAgora, totalPendente } from "@/lib/offline/sincronizacao";
 import {
   AVISO_SAIDA_ADIADA,
   limparNotificacao,
-  rascunhosPendentes,
   sair,
   useSessao,
 } from "@/lib/auth/sessao";
@@ -98,10 +99,18 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   if (!perfil) return null;
 
   async function pedirSaida() {
-    const pendentes = rascunhosPendentes();
-    if (pendentes > 0 && confirmando === 0) {
-      setConfirmando(pendentes);
-      return;
+    // Com conexão, tenta enviar o que está na fila antes de sair; com pendências que sobrarem, pede confirmação (HU-22).
+    if (confirmando === 0) {
+      if (navigator.onLine && totalPendente() > 0) {
+        setSaindo(true);
+        await sincronizarAgora();
+        setSaindo(false);
+      }
+      const pendentes = totalPendente();
+      if (pendentes > 0) {
+        setConfirmando(pendentes);
+        return;
+      }
     }
     setSaindo(true);
     await sair();
@@ -151,6 +160,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           )}
         </header>
         <AvisoConexao />
+        <AvisoConflito />
         {semRede && (
           <div className="aviso aviso-topo" role="status">
             Sem conexão. Você segue com a sessão guardada neste aparelho.

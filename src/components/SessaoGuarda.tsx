@@ -5,6 +5,7 @@ import AppShell from "./AppShell";
 import Login from "./Login";
 import { iniciar, useSessao } from "@/lib/auth/sessao";
 import { prepararBaseLocal } from "@/lib/offline/db";
+import { iniciarSincronizacaoAutomatica } from "@/lib/offline/sincronizacao";
 import { useOnline } from "@/lib/useOnline";
 
 export const MSG_PRIMEIRA_VEZ = "Conecte-se para entrar pela primeira vez.";
@@ -27,6 +28,13 @@ export default function SessaoGuarda({ children }: { children: React.ReactNode }
     // A base local (IndexedDB) é carregada antes de qualquer tela ler dela (HU-22).
     void prepararBaseLocal().then(() => setBaseOk(true));
   }, []);
+
+  // Com a sessão aberta e a base local pronta, a sincronização passa a rodar sozinha (HU-22, FR-009).
+  const autenticada = situacao === "autenticado" && !perfil?.senhaProvisoria;
+  useEffect(() => {
+    if (!autenticada || !baseOk) return;
+    return iniciarSincronizacaoAutomatica();
+  }, [autenticada, baseOk]);
 
   const provisoria = situacao === "autenticado" && !!perfil?.senhaProvisoria;
   const naTroca = caminho === ROTA_TROCA_SENHA;

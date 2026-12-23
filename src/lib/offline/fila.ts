@@ -80,6 +80,7 @@ export function enfileirar(e: Entrada): OperacaoFila {
         tentativas: existente.situacao === "COM_ERRO" ? 0 : existente.tentativas,
       };
       delete fundida.mensagem;
+      if (e.clienteIdLocal === undefined) delete fundida.clienteIdLocal;
       if (existente.situacao === "COM_ERRO") delete fundida.proximaTentativa;
       gravarItem("fila", fundida.chave, fundida);
       return fundida;
