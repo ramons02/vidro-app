@@ -4,7 +4,7 @@ import { arredondarCampoMedida } from "@/lib/calculadora/entrada";
 import { formatarDecimal, formatarMoeda, limitarEntradaDecimal } from "@/lib/decimal";
 import { MSG_ORC } from "@/lib/orcamentos/entrada";
 import type { ErrosItem } from "@/lib/orcamentos/resumo";
-import type { ItemLocal } from "@/lib/orcamentos/tipos";
+import type { ItemLocal, TipoItem } from "@/lib/orcamentos/tipos";
 import type { Material } from "@/lib/materiais/api";
 import DesenhoPeca from "./DesenhoPeca";
 
@@ -24,10 +24,34 @@ type Props = {
   somenteLeitura: boolean;
   onAlterar: (parcial: Partial<ItemLocal>) => void;
   onRemover: () => void;
+  /** Troca entre vidro e esquadria de alumínio (HU-12). Sem ele, o tipo fica fixo. */
+  onTipo?: (tipo: TipoItem) => void;
+  /** Campos extras do tipo, logo depois do tipo do item (esquadria: tipologia, linha e cor). */
+  topo?: React.ReactNode;
+  /** Conteúdo depois do valor do item (esquadria: lista de corte e rodapé). */
+  rodape?: React.ReactNode;
+  /** Aviso sobre o vão, por exemplo altura menor que o desconto da linha. */
+  avisoVao?: string;
 };
 
 /** Item de vidro: tipo, largura, altura e quantidade, com desenho proporcional e valor do item. */
-export default function ItemVidro({ indice, item, vidros, material, erros, area, valor, podeRemover, somenteLeitura, onAlterar, onRemover }: Props) {
+export default function ItemVidro({
+  indice,
+  item,
+  vidros,
+  material,
+  erros,
+  area,
+  valor,
+  podeRemover,
+  somenteLeitura,
+  onAlterar,
+  onRemover,
+  onTipo,
+  topo,
+  rodape,
+  avisoVao,
+}: Props) {
   const id = useId();
   const [tocados, setTocados] = useState<Partial<Record<Campo, boolean>>>({});
   const tocar = (c: Campo) => setTocados((t) => ({ ...t, [c]: true }));
@@ -55,6 +79,20 @@ export default function ItemVidro({ indice, item, vidros, material, erros, area,
           </button>
         )}
       </div>
+      <div className="campo">
+        <label htmlFor={`${id}-tipo`}>Tipo do item</label>
+        <select
+          id={`${id}-tipo`}
+          className="f"
+          value={item.tipo}
+          disabled={somenteLeitura || !onTipo}
+          onChange={(e) => onTipo?.(e.target.value as TipoItem)}
+        >
+          <option value="VIDRO">Vidro</option>
+          <option value="ESQUADRIA">Esquadria de alumínio</option>
+        </select>
+      </div>
+      {topo}
       <div className="campo">
         <label htmlFor={`${id}-vidro`}>Vidro</label>
         <select
@@ -141,6 +179,11 @@ export default function ItemVidro({ indice, item, vidros, material, erros, area,
           {mensagem("quantidade")}
         </div>
       </div>
+      {avisoVao && (
+        <p className="campo-erro" role="alert">
+          {avisoVao}
+        </p>
+      )}
       <div className="item-peca">
         <div className="previa-peca">
           <DesenhoPeca larguraCm={item.larguraCm} alturaCm={item.alturaCm} />
@@ -159,6 +202,7 @@ export default function ItemVidro({ indice, item, vidros, material, erros, area,
           )}
         </div>
       </div>
+      {rodape}
     </section>
   );
 }

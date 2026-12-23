@@ -98,6 +98,25 @@ describe("Novo orçamento (CA-1)", () => {
     expect(lerRascunhos()[0].itens[0]).toMatchObject({ larguraCm: "120,0", alturaCm: "190,0", quantidade: "3", materialId: 2 });
   });
 
+  it("vem da biblioteca com tipologia de alumínio: o primeiro item já é esquadria com linha e cor padrão (HU-08)", async () => {
+    mocks.busca = new URLSearchParams("tipologia=7");
+    await abrir();
+    await userEvent.selectOptions(screen.getByLabelText("Cliente"), "Maria Fernandes");
+    await userEvent.type(screen.getByLabelText("Descrição da obra"), "Janela");
+    await userEvent.click(screen.getByRole("button", { name: "Criar orçamento" }));
+    expect(lerRascunhos()[0].itens[0]).toMatchObject({ tipo: "ESQUADRIA", esquadria: { tipologiaId: 7, linhaId: 2, corId: 1 } });
+    expect(await screen.findByLabelText("Tipologia")).toHaveDisplayValue("Janela 4 folhas");
+  });
+
+  it("tipologia de vidro da biblioteca abre o item como vidro", async () => {
+    mocks.busca = new URLSearchParams("tipologia=9");
+    await abrir();
+    await userEvent.selectOptions(screen.getByLabelText("Cliente"), "Maria Fernandes");
+    await userEvent.type(screen.getByLabelText("Descrição da obra"), "Box");
+    await userEvent.click(screen.getByRole("button", { name: "Criar orçamento" }));
+    expect(lerRascunhos()[0].itens[0].tipo).toBe("VIDRO");
+  });
+
   it("sem conexão usa a lista de clientes guardada no aparelho", async () => {
     semearCopias();
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);

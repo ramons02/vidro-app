@@ -30,10 +30,13 @@ export function pedidoDe(o: OrcamentoLocal): PedidoOrcamento | null {
     const a = lerMedidaCalc(i.alturaCm, "altura");
     const q = lerQuantidadeCalc(i.quantidade);
     if (!l.ok || !a.ok || !q.ok || i.materialId === null) return null;
+    const e = i.esquadria;
+    if (i.tipo === "ESQUADRIA" && (!e || e.tipologiaId === null || e.linhaId === null || e.corId === null)) return null;
     itens.push({
       ...(i.idServidor !== undefined ? { id: i.idServidor } : {}),
       idLocal: i.idLocal,
-      tipo: "VIDRO",
+      tipo: i.tipo,
+      ...(i.tipo === "ESQUADRIA" && e ? { esquadria: { tipologiaId: e.tipologiaId as number, linhaId: e.linhaId as number, corId: e.corId as number } } : {}),
       materialId: i.materialId,
       larguraCm: l.valor,
       alturaCm: a.valor,
