@@ -73,3 +73,10 @@ describe("Mais: Clientes", () => {
     expect(screen.getByRole("link", { name: /Clientes/ })).toHaveAttribute("href", "/sistema/clientes");
   });
 });
+
+describe("Mais: Materiais", () => {
+  it("tem o atalho Materiais para /sistema/materiais", () => {
+    render(<Mais />);
+    expect(screen.getByRole("link", { name: /Materiais/ })).toHaveAttribute("href", "/sistema/materiais");
+  });
+});

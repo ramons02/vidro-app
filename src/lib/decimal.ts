@@ -21,3 +21,43 @@ export function formatarMoeda(valor: string): string {
   const f = formatarDecimal(valor, 2);
   return f === valor ? valor : `R$ ${f}`;
 }
+
+export type LeituraDecimal =
+  | { ok: true; valor: string }
+  | { ok: false; motivo: "vazio" | "formato" | "casas" | "negativo" };
+
+/**
+ * Lê um decimal digitado em pt-BR e devolve texto com ponto e exatamente `casas` casas ("1234,5" com 2 casas vira "1234.50").
+ * Vírgula é o separador decimal; ponto de milhar é opcional ("1.234,56"). Com `pontoDecimal`, um ponto sozinho é o separador decimal.
+ * Mais casas que o permitido é recusado, nunca arredondado.
+ */
+export function lerDecimal(
+  entrada: string,
+  opcoes: { casas: number; pontoDecimal?: boolean },
+): LeituraDecimal {
+  let s = entrada.trim();
+  if (s === "") return { ok: false, motivo: "vazio" };
+  const negativo = s.startsWith("-");
+  if (negativo) s = s.slice(1).trim();
+  const comVirgula = /^(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?$/.exec(s);
+  const soPonto = opcoes.pontoDecimal && !s.includes(",") ? /^(\d+)(?:\.(\d+))?$/.exec(s) : null;
+  const m = soPonto ?? comVirgula;
+  if (!m) return { ok: false, motivo: "formato" };
+  const frac = m[2] ?? "";
+  if (frac.length > opcoes.casas) return { ok: false, motivo: "casas" };
+  const inteiro = String(BigInt(m[1].replace(/\./g, "")));
+  const valor = opcoes.casas > 0 ? `${inteiro}.${frac.padEnd(opcoes.casas, "0")}` : inteiro;
+  if (negativo) return { ok: false, motivo: "negativo" };
+  return { ok: true, valor };
+}
+
+/** Valor em texto na escala inteira (centavos para 2 casas), para comparar sem ponto flutuante. */
+export function escalar(valor: string, casas: number): bigint {
+  const [i, f = ""] = valor.split(".");
+  return BigInt(i + f.padEnd(casas, "0").slice(0, casas));
+}
+
+/** "380.00" vira "380,00", o texto do campo de edição. */
+export function paraCampo(valor: string): string {
+  return valor.replace(".", ",");
+}
