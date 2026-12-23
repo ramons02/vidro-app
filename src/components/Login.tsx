@@ -1,26 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useId, useState, useSyncExternalStore } from "react";
+import { useId, useState } from "react";
 import { login, MSG } from "@/lib/auth/api";
 import { emailValido, normalizarEmail } from "@/lib/auth/email";
 import { iniciarSessao, useSessao } from "@/lib/auth/sessao";
-
-function assinarRede(cb: () => void) {
-  window.addEventListener("online", cb);
-  window.addEventListener("offline", cb);
-  return () => {
-    window.removeEventListener("online", cb);
-    window.removeEventListener("offline", cb);
-  };
-}
-
-function useOnline(): boolean {
-  return useSyncExternalStore(
-    assinarRede,
-    () => navigator.onLine,
-    () => true,
-  );
-}
+import { useOnline } from "@/lib/useOnline";
 
 export default function Login() {
   const id = useId();

@@ -42,9 +42,19 @@ export default function RedefinirSenha() {
   }
 
   useEffect(() => {
-    if (token.current === null) token.current = extrairToken();
+    const doLink = extrairToken();
+    if (doLink) token.current = doLink;
     void conferir();
   }, []);
+
+  // Ao sair da tela (o Next a mantém oculta), as senhas digitadas não podem sobrar.
+  useEffect(
+    () => () => {
+      setNova("");
+      setConf("");
+    },
+    [],
+  );
 
   const regras = avaliarRegras(nova, conf, null, false);
   const ok = senhaValida(regras);

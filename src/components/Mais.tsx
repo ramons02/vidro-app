@@ -1,0 +1,25 @@
+import Link from "next/link";
+import Icone, { type NomeIcone } from "./Icone";
+
+const MODULOS: { href: string; titulo: string; descricao: string; icone: NomeIcone }[] = [
+  { href: "/sistema/usuarios", titulo: "Usuários", descricao: "Administradores do sistema", icone: "users" },
+];
+
+/** Menu Mais: atalhos para os módulos do sistema. Cresce a cada entrega. */
+export default function Mais() {
+  return (
+    <>
+      <h2>Mais</h2>
+      <p className="sub">Todos os módulos do sistema</p>
+      <div className="mais-grid">
+        {MODULOS.map((m) => (
+          <Link key={m.href} href={m.href}>
+            <Icone nome={m.icone} />
+            {m.titulo}
+            <small>{m.descricao}</small>
+          </Link>
+        ))}
+      </div>
+    </>
+  );
+}

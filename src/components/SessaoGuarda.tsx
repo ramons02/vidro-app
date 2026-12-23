@@ -54,7 +54,7 @@ export default function SessaoGuarda({ children }: { children: React.ReactNode }
   if (naTroca) return <div className="app" />;
   return (
     <div className="app">
-      <AppShell titulo="Início">{children}</AppShell>
+      <AppShell>{children}</AppShell>
     </div>
   );
 }

@@ -1,0 +1,68 @@
+import { render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import AppShell from "@/components/AppShell";
+import Mais from "@/components/Mais";
+import * as sessao from "@/lib/auth/sessao";
+
+const mocks = vi.hoisted(() => ({ caminho: "/sistema" }));
+
+vi.mock("next/navigation", () => ({ usePathname: () => mocks.caminho }));
+vi.mock("next/link", () => ({
+  default: ({ href, children, ...resto }: { href: string; children: React.ReactNode }) => (
+    <a href={href} {...resto}>
+      {children}
+    </a>
+  ),
+}));
+
+beforeEach(() => {
+  sessao.reiniciarParaTeste();
+  mocks.caminho = "/sistema";
+  sessao.iniciarSessao({
+    tokenAcesso: "t",
+    expiraEm: new Date(Date.now() + 900000).toISOString(),
+    senhaProvisoria: false,
+    usuario: { id: 1, nome: "Ana Souza", email: "ana@exemplo.com.br", perfil: "ADMIN" },
+  });
+});
+
+describe("AppShell", () => {
+  it("tem navegação com Início e Mais na barra inferior e na lateral", () => {
+    render(
+      <AppShell>
+        <p>x</p>
+      </AppShell>,
+    );
+    const navs = screen.getAllByRole("navigation", { name: "Principal" });
+    expect(navs).toHaveLength(2);
+    expect(navs[0]).toHaveClass("side");
+    expect(navs[1]).toHaveClass("tabbar");
+    for (const nav of navs) {
+      expect(nav.querySelector('a[href="/sistema"]')).toHaveTextContent("Início");
+      expect(nav.querySelector('a[href="/sistema/mais"]')).toHaveTextContent("Mais");
+    }
+  });
+
+  it("marca Início em /sistema e Mais em /sistema/usuarios, com o título da tela", () => {
+    mocks.caminho = "/sistema/usuarios";
+    render(
+      <AppShell>
+        <p>x</p>
+      </AppShell>,
+    );
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Usuários");
+    for (const a of document.querySelectorAll('a[href="/sistema/mais"]')) {
+      expect(a).toHaveAttribute("aria-current", "page");
+    }
+    for (const a of document.querySelectorAll('a[href="/sistema"]')) {
+      expect(a).not.toHaveAttribute("aria-current");
+    }
+  });
+});
+
+describe("Mais", () => {
+  it("tem o atalho Usuários para /sistema/usuarios", () => {
+    render(<Mais />);
+    expect(screen.getByRole("link", { name: /Usuários/ })).toHaveAttribute("href", "/sistema/usuarios");
+  });
+});
