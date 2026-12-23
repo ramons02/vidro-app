@@ -1,4 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { simularInicioVazio } from "./apoio";
+
+test.beforeEach(({ page }) => simularInicioVazio(page));
 
 type Usr = {
   id: number;
