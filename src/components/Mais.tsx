@@ -2,6 +2,7 @@ import Link from "next/link";
 import Icone, { type NomeIcone } from "./Icone";
 
 const MODULOS: { href: string; titulo: string; descricao: string; icone: NomeIcone }[] = [
+  { href: "/sistema/clientes", titulo: "Clientes", descricao: "Cadastro e histórico", icone: "users" },
   { href: "/sistema/usuarios", titulo: "Usuários", descricao: "Administradores do sistema", icone: "users" },
 ];
 
