@@ -37,12 +37,14 @@ const TITULOS: Record<string, string> = {
   "/sistema/tipologias": "Tipologias",
   "/sistema/tipologias/nova": "Tipologias",
   "/sistema/usuarios": "Usuários",
+  "/sistema/orcamentos": "Orçamentos",
   "/sistema/orcamentos/novo": "Novo orçamento",
 };
 
 function tituloDa(caminho: string): string {
   if (TITULOS[caminho]) return TITULOS[caminho];
   if (caminho.endsWith("/proposta")) return "Proposta";
+  if (caminho.endsWith("/relatorio")) return "Relatório";
   if (caminho.startsWith("/sistema/orcamentos/")) return "Orçamento";
   return "Início";
 }

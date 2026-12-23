@@ -7,12 +7,15 @@ import { lerCopia } from "@/lib/calculadora/vidros";
 import { carregarParametros, type Parametros } from "@/lib/orcamentos/parametros";
 import { gravarRascunho, lerRascunho } from "@/lib/orcamentos/local";
 import type { OrcamentoLocal, StatusOrcamento } from "@/lib/orcamentos/tipos";
-import { aprovarOrcamento, assinarProposta, buscarAssinatura } from "@/lib/propostas/assinaturaApi";
+import { assinarProposta, buscarAssinatura } from "@/lib/propostas/assinaturaApi";
+import { aprovarOrcamento, recusarOrcamento } from "@/lib/orcamentos/api";
+import { guardarLista } from "@/lib/orcamentos/listaLocal";
 import { baixarPdf, buscarProposta, enviarProposta } from "@/lib/propostas/api";
 import { propostaDoRascunho } from "@/lib/propostas/local";
 import { dataBr, deApi, MSG_PROPOSTA, type PropostaView } from "@/lib/propostas/tipos";
 import { textoDaFalha } from "@/lib/recurso";
 import { useOnline } from "@/lib/useOnline";
+import ConfirmarDecisao, { type Decisao } from "@/components/orcamento/ConfirmarDecisao";
 import AssinaturaProposta from "./AssinaturaProposta";
 import type { FalhaAssinar } from "./AssinaturaCampo";
 import PropostaFolha from "./PropostaFolha";
@@ -48,6 +51,8 @@ export default function Proposta({ referencia }: { referencia: string }) {
   const [aviso, setAviso] = useState("");
   const [ocupado, setOcupado] = useState<"" | "pdf" | "envio">("");
   const [aprovando, setAprovando] = useState(false);
+  const [confirmando, setConfirmando] = useState<Decisao | null>(null);
+  const [resultado, setResultado] = useState("");
   const [linkWhatsapp, setLinkWhatsapp] = useState("");
   const [linkPdf, setLinkPdf] = useState("");
   const [local, setLocal] = useState(false);
@@ -164,23 +169,39 @@ export default function Proposta({ referencia }: { referencia: string }) {
     return { mensagem: r.tipo === "erro" ? MSG_PROPOSTA.assinaturaFalha : r.mensagem };
   }
 
-  async function aprovar() {
-    if (idServidor === null || aprovando) return;
+  /** Aprovar ou Recusar: exige conexão e, antes de gravar, a confirmação (FR-005, FR-008). */
+  function pedirDecisao(d: Decisao) {
+    if (aprovando) return;
     setAviso("");
-    if (!online) return setAviso(MSG_PROPOSTA.aprovarSemConexao);
+    setResultado("");
+    if (!online) return setAviso(MSG_PROPOSTA.decidirSemConexao);
+    setConfirmando(d);
+  }
+
+  async function decidir() {
+    if (idServidor === null || confirmando === null || trava.current) return;
+    const decisao = confirmando;
+    trava.current = true;
+    setAviso("");
     setAprovando(true);
-    const r = await aprovarOrcamento(idServidor);
+    const r = await (decisao === "aprovar" ? aprovarOrcamento(idServidor) : recusarOrcamento(idServidor));
+    trava.current = false;
     setAprovando(false);
     if (!r.ok) {
+      setConfirmando(null);
       if (r.tipo === "sessao") return expirarSessao(MSG.sessao);
-      return setAviso(r.tipo === "erro" ? MSG_PROPOSTA.falha : r.mensagem);
+      return setAviso(r.tipo === "erro" ? MSG_PROPOSTA.falha : textoDaFalha(r));
     }
-    setView((v) => (v ? { ...v, status: "APROVADO" } : v));
+    const novo: StatusOrcamento = decisao === "aprovar" ? "APROVADO" : "RECUSADO";
+    setConfirmando(null);
+    setResultado(r.mensagem || (decisao === "aprovar" ? "Orçamento aprovado." : "Orçamento recusado."));
+    setView((v) => (v ? { ...v, status: novo } : v));
+    if (r.dados && typeof r.dados.id === "number") guardarLista([r.dados]);
     if (orc) {
       const atualizado: OrcamentoLocal = {
         ...orc,
-        status: "APROVADO",
-        servidor: orc.servidor ? { ...orc.servidor, status: "APROVADO" } : orc.servidor,
+        status: novo,
+        servidor: orc.servidor ? { ...orc.servidor, status: novo } : orc.servidor,
       };
       gravarRascunho(atualizado);
       setOrc(atualizado);
@@ -254,9 +275,33 @@ export default function Proposta({ referencia }: { referencia: string }) {
         online={online}
         assinatura={view.assinatura ?? null}
         onAssinar={assinar}
-        onAprovar={aprovar}
+        onAprovar={async () => pedirDecisao("aprovar")}
         aprovando={aprovando}
       />
+      {status === "ENVIADO" && confirmando === null && (
+        <div className="proposta-acoes">
+          <button type="button" className="btn" onClick={() => pedirDecisao("aprovar")}>
+            Aprovar
+          </button>
+          <button type="button" className="btn ghost perigo-borda" onClick={() => pedirDecisao("recusar")}>
+            Recusar
+          </button>
+        </div>
+      )}
+      {confirmando !== null && (
+        <ConfirmarDecisao
+          decisao={confirmando}
+          numero={view.numeroFormatado ?? "sem número"}
+          ocupado={aprovando}
+          onConfirmar={() => void decidir()}
+          onCancelar={() => setConfirmando(null)}
+        />
+      )}
+      {resultado && (
+        <div className="aviso" role="status">
+          {resultado}
+        </div>
+      )}
       {aviso && (
         <div className="aviso" role="alert">
           {aviso}
