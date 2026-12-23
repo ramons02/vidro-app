@@ -32,6 +32,7 @@ const TITULOS: Record<string, string> = {
   "/sistema/clientes": "Clientes",
   "/sistema/materiais": "Materiais",
   "/sistema/linhas-aluminio": "Linhas de alumínio",
+  "/sistema/tipologias": "Tipologias",
   "/sistema/usuarios": "Usuários",
 };
 

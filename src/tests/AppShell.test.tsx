@@ -90,3 +90,10 @@ describe("Mais: Linhas de alumínio", () => {
     );
   });
 });
+
+describe("Mais: Tipologias", () => {
+  it("tem o atalho Tipologias para /sistema/tipologias", () => {
+    render(<Mais />);
+    expect(screen.getByRole("link", { name: /Tipologias/ })).toHaveAttribute("href", "/sistema/tipologias");
+  });
+});

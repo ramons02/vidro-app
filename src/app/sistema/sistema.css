@@ -172,3 +172,23 @@ select.f { appearance: auto; }
 .linha.inativo { opacity: 0.7; }
 .linha-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .linha-topo h3 { font-size: 16px; color: #15132b; font-weight: 700; margin: 0 0 8px; overflow-wrap: anywhere; min-width: 0; }
+
+/* tipologias */
+.nova-tipologia { margin-bottom: 12px; text-decoration: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.chips button { padding: 7px 12px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; color: var(--mut); font-size: 13px; font-weight: 600; }
+.chips button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+.tip-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.tip { background: #fff; border-radius: 16px; padding: 10px; display: flex; flex-direction: column; gap: 6px; min-width: 0; box-shadow: 0 1px 2px rgba(20, 10, 80, 0.06); }
+.tip .desenho { width: 100%; max-width: 120px; margin: 0 auto; display: block; }
+.tip-nome { font-size: 13px; font-weight: 700; color: #15132b; margin: 0; overflow-wrap: anywhere; }
+.tip small { font-size: 11px; color: var(--mut); overflow-wrap: anywhere; }
+.tip-minha { margin-left: 4px; }
+.tip-usar { padding: 7px 8px; font-size: 12px; margin-top: auto; }
+.tip-excluir { color: var(--bad); font-size: 12px; font-weight: 600; padding: 4px 0; }
+.painel-linhas { margin-bottom: 12px; }
+.lista-linhas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lista-linhas li { display: flex; flex-direction: column; font-size: 13px; overflow-wrap: anywhere; }
+.lista-linhas li span { color: var(--mut); font-size: 12px; }
+@media (min-width: 700px) { .tip-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1000px) { .tip-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
