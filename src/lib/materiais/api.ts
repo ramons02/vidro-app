@@ -18,6 +18,10 @@ export type Material = {
   /** Só para vidro (HU-16): espessura em mm (2 a 30) e indicador de temperado. */
   espessuraMm?: number | null;
   temperado?: boolean;
+  /** Fornecedor vinculado (HU-21); nulo quando não há vínculo. */
+  fornecedorId?: number | null;
+  fornecedorNome?: string | null;
+  fornecedorAtivo?: boolean | null;
 };
 
 export type MaterialDados = {
@@ -29,6 +33,8 @@ export type MaterialDados = {
   /** Só para vidro: nulo apaga a espessura. */
   espessuraMm?: number | null;
   temperado?: boolean;
+  /** Opcional: nulo desfaz o vínculo; ausente não envia o campo. */
+  fornecedorId?: number | null;
 };
 
 export const CATEGORIAS: { valor: Categoria; rotulo: string }[] = [

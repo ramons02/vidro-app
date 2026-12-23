@@ -15,6 +15,7 @@ import {
   type Unidade,
 } from "@/lib/materiais/api";
 import { textoDaFalha } from "@/lib/recurso";
+import FornecedorSelect from "./fornecedores/FornecedorSelect";
 
 type Campo = "nome" | "categoria" | "unidade" | "preco" | "espessuraMm";
 type Erros = Partial<Record<Campo, string>>;
@@ -25,6 +26,7 @@ type Dados = {
   preco: string;
   espessura: string;
   temperado: boolean;
+  fornecedorId?: number | null;
 };
 
 function iniciais(m?: Material): Dados {
@@ -35,6 +37,7 @@ function iniciais(m?: Material): Dados {
     preco: m ? precoParaCampo(m.preco) : "",
     espessura: m?.espessuraMm ? String(m.espessuraMm) : "",
     temperado: m?.temperado ?? false,
+    fornecedorId: m?.fornecedorId ?? null,
   };
 }
 
@@ -103,7 +106,14 @@ export default function MaterialForm({
       f.categoria === "VIDRO"
         ? { espessuraMm: f.espessura.trim() === "" ? null : Number(f.espessura.trim()), temperado: f.temperado }
         : {};
-    const dados = { nome: f.nome, categoria: f.categoria, unidade: f.unidade, preco: p.valor, ...vidro };
+    // Só envia o fornecedor quando há escolha ou um vínculo a desfazer (nulo).
+    const forn =
+      f.fornecedorId != null
+        ? { fornecedorId: f.fornecedorId }
+        : material?.fornecedorId
+          ? { fornecedorId: null }
+          : {};
+    const dados = { nome: f.nome, categoria: f.categoria, unidade: f.unidade, preco: p.valor, ...vidro, ...forn };
     emEnvio.current = true;
     setEnviando(true);
     const r = material ? await editarMaterial(material.id, dados) : await criarMaterial(dados);
@@ -233,6 +243,15 @@ export default function MaterialForm({
           </label>
         </>
       )}
+      <FornecedorSelect
+        valor={f.fornecedorId ?? null}
+        atual={
+          material?.fornecedorId && material.fornecedorNome
+            ? { id: material.fornecedorId, nome: material.fornecedorNome, ativo: material.fornecedorAtivo !== false }
+            : null
+        }
+        onChange={(fornecedorId) => setF({ ...f, fornecedorId })}
+      />
       {geral && (
         <div className="erro" role="alert">
           {geral}
