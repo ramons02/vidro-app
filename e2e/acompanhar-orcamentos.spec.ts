@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { conferirSemRolagemHorizontal, entrarEAbrirModulo } from "./apoio";
+import { conferirSemRolagemHorizontal, entrarEAbrirModulo, respostaOk } from "./apoio";
 import { listaInicial, simularLista } from "./apoio-lista";
 
 test.setTimeout(90_000);
@@ -66,13 +66,34 @@ test("recusar pede confirmação, grava uma vez e deixa a proposta somente leitu
 test("aprovado abre o relatório com quatro abas, sem rolagem horizontal em 320 px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await simularLista(page);
+  // A aba Plano de corte (HU-17) traz a tela real: a API falsa devolve um plano mínimo do orçamento #0149 (id 189).
+  await page.route("**/api/plano-corte/189", (rota) =>
+    rota.fulfill(
+      respostaOk("Plano de corte calculado.", {
+        orcamentoId: 189,
+        numero: "#0149",
+        cliente: "Carlos Lima",
+        comprimentoBarraCm: "600.0",
+        perdaSerraCm: "0.3",
+        linhasUsadas: [],
+        totalPerfilMetros: "0.00",
+        totalBarras: 0,
+        grupos: [],
+        pecasForaDaBarra: [],
+        avisos: [],
+        podeEnviar: true,
+        envios: [],
+      }),
+    ),
+  );
   await abrirLista(page);
   await page.getByRole("link", { name: /#0149/ }).click();
   await expect(page.getByRole("heading", { name: "Relatório", level: 2 })).toBeVisible();
   await expect(page.getByRole("tab")).toHaveCount(4);
   await conferirSemRolagemHorizontal(page);
   await page.getByRole("tab", { name: "Plano de corte" }).click();
-  await expect(page.getByText("Disponível em breve.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Plano de corte #0149" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Enviar plano de corte" })).toBeVisible();
   await conferirSemRolagemHorizontal(page);
 });
 

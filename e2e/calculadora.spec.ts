@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
-import { conferirSemRolagemHorizontal, EU, respostaOk, simularSessao } from "./apoio";
+import { conferirSemRolagemHorizontal, EU, respostaOk, simularInicioVazio, simularSessao } from "./apoio";
+
+test.beforeEach(({ page }) => simularInicioVazio(page));
 
 const AGORA = "2026-12-23T10:00:00-03:00";
 const mat = (id: number, nome: string, preco: string, extra: Record<string, unknown> = {}) => ({

@@ -34,7 +34,7 @@ const MSG_LISTA = {
 } as const;
 
 /** Rota de cada orçamento conforme o status (FR-004): editor, proposta ou relatório. */
-export function destinoDoOrcamento(r: ResumoOrcamento): string {
+export function destinoDoOrcamento(r: Pick<ResumoOrcamento, "id" | "idLocal" | "status"> & { local?: boolean }): string {
   if (r.local || r.id === null) return `/sistema/orcamentos/${r.idLocal}`;
   const base = `/sistema/orcamentos/${r.id}`;
   const por: Record<StatusOrcamento, string> = {

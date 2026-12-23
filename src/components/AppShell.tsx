@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Icone, { type NomeIcone } from "./Icone";
 import AvisoConexao from "./offline/AvisoConexao";
+import BotaoNovoOrcamento from "./inicio/BotaoNovoOrcamento";
 import AvisoConflito from "./offline/AvisoConflito";
 import { sincronizarAgora, totalPendente } from "@/lib/offline/sincronizacao";
 import {
@@ -167,6 +168,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
         <main className="content">{children}</main>
+        <BotaoNovoOrcamento />
         {notificacao && (
           <div className="toast" role="status">
             {notificacao}

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import RegistrarServiceWorker from "@/components/offline/RegistrarServiceWorker";
 import SessaoGuarda from "@/components/SessaoGuarda";
 import "./sistema.css";
+import "./inicio.css";
 
 export const metadata: Metadata = {
   title: "Sistema | Arte Vidros",

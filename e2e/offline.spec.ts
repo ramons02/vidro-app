@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { conferirSemRolagemHorizontal } from "./apoio";
+import { conferirSemRolagemHorizontal, simularInicioVazio } from "./apoio";
 import { criarServidor } from "./apoio-sincronizacao";
 
 // Service worker ligado só nestes testes: os demais rodam sem ele, como antes.
 test.use({ serviceWorkers: "allow" });
+test.beforeEach(({ page }) => simularInicioVazio(page));
 
 async function aguardarPronto(page: import("@playwright/test").Page, servidor: ReturnType<typeof criarServidor>) {
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
