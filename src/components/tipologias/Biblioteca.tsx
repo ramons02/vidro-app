@@ -1,15 +1,19 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MSG } from "@/lib/auth/api";
-import { expirarSessao } from "@/lib/auth/sessao";
-import { carregarBiblioteca, type Biblioteca as DadosBiblioteca } from "@/lib/tipologias/cache";
+import { expirarSessao, notificar } from "@/lib/auth/sessao";
+import { excluirTipologia } from "@/lib/tipologias/api";
+import { carregarBiblioteca, removerTipologiaLocal, type Biblioteca as DadosBiblioteca } from "@/lib/tipologias/cache";
+import { consumirFiltroInicial } from "@/lib/tipologias/retorno";
 import { filtrarTipologias, type Filtro } from "@/lib/tipologias/filtros";
+import { textoDaFalha } from "@/lib/recurso";
 import { MSG_TIPOLOGIAS } from "@/lib/tipologias/tipos";
 import { criarUsar } from "@/lib/tipologias/usar";
 import { useOnline } from "@/lib/useOnline";
 import CartaoTipologia from "./CartaoTipologia";
+import ConfirmarExclusao from "./ConfirmarExclusao";
 import FiltrosTipologia from "./FiltrosTipologia";
 import PainelLinhas from "./PainelLinhas";
 
@@ -24,6 +28,10 @@ export default function Biblioteca() {
   const [falha, setFalha] = useState<Falha | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [filtro, setFiltro] = useState<Filtro>("TODAS");
+  const [confirmando, setConfirmando] = useState<number | null>(null);
+  const [aviso, setAviso] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const emAcao = useRef(false);
   const usar = useMemo(() => criarUsar((e) => roteador.push(e)), [roteador]);
 
   const carregar = useCallback(async () => {
@@ -43,10 +51,38 @@ export default function Biblioteca() {
   }, []);
 
   useEffect(() => {
+    // Volta do cadastro: abre no filtro Minhas.
+    const inicial = consumirFiltroInicial();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (inicial) setFiltro(inicial);
+  }, []);
+
+  useEffect(() => {
     // Primeira carga e mudança da conexão: servidor com conexão, cópia do aparelho sem ela.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void carregar();
   }, [online, carregar]);
+
+  async function excluir(id: number) {
+    if (emAcao.current) return;
+    setAviso("");
+    if (!navigator.onLine) return setAviso(MSG_TIPOLOGIAS.semConexaoSalvar);
+    emAcao.current = true;
+    setOcupado(true);
+    const r = await excluirTipologia(id);
+    if (r.ok) {
+      removerTipologiaLocal(id);
+      setDados((d) => (d ? { ...d, tipologias: d.tipologias.filter((t) => t.id !== id) } : d));
+      setConfirmando(null);
+      notificar(r.mensagem || MSG_TIPOLOGIAS.excluida);
+    } else if (r.tipo === "sessao") {
+      expirarSessao(MSG.sessao);
+    } else {
+      setAviso(textoDaFalha(r));
+    }
+    emAcao.current = false;
+    setOcupado(false);
+  }
 
   const visiveis = dados ? filtrarTipologias(dados.tipologias, filtro) : [];
 
@@ -74,6 +110,11 @@ export default function Biblioteca() {
           )}
         </div>
       )}
+      {aviso && (
+        <div className="erro" role="alert">
+          {aviso}
+        </div>
+      )}
       {carregando && !falha && (
         <p className="sub" role="status">
           Carregando tipologias…
@@ -88,7 +129,25 @@ export default function Biblioteca() {
           {filtro !== "MINHAS" && visiveis.length === 0 && <p className="sub">{MSG_TIPOLOGIAS.vazioFiltro}</p>}
           <div className="tip-grid">
             {visiveis.map((t) => (
-              <CartaoTipologia key={t.id} tipologia={t} onUsar={usar} />
+              <CartaoTipologia
+                key={t.id}
+                tipologia={t}
+                onUsar={usar}
+                onExcluir={(id) => {
+                  setAviso("");
+                  setConfirmando(id);
+                }}
+                extra={
+                  confirmando === t.id ? (
+                    <ConfirmarExclusao
+                      nome={t.nome}
+                      ocupado={ocupado}
+                      onCancelar={() => setConfirmando(null)}
+                      onExcluir={() => void excluir(t.id)}
+                    />
+                  ) : undefined
+                }
+              />
             ))}
           </div>
         </>
