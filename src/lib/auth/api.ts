@@ -12,6 +12,7 @@ export type TipoFalha =
   | "credencial"
   | "desativado"
   | "bloqueado"
+  | "vencida"
   | "sessao"
   | "rede"
   | "erro";
@@ -26,22 +27,29 @@ export const MSG = {
   desativado: "Usuário desativado. Fale com um administrador.",
   semConexao: "Sem conexão. Conecte-se para entrar.",
   sessao: "Sessão expirada. Entre novamente.",
+  erroTroca: "Não foi possível salvar a senha agora. Tente novamente.",
+  semConexaoTroca: "Sem conexão. Conecte-se para salvar a senha.",
   erro: "Não foi possível entrar agora. Tente novamente.",
 } as const;
 
-type Envelope<T> = {
+export type ErroCampo = { campo: string; mensagem: string };
+
+export type Envelope<T> = {
   sucesso?: boolean;
   mensagem?: string;
   dados?: T | null;
+  erros?: ErroCampo[] | null;
 };
 
-async function chamar<T>(
+/** Chamada à API na mesma origem. Respostas de senha e de usuários nunca vão para o cache do navegador. */
+export async function chamarApi<T>(
   caminho: string,
   init: RequestInit & { token?: string } = {},
 ): Promise<{ status: number; corpo: Envelope<T> }> {
   const { token, headers, ...resto } = init;
-  const resposta = await fetch(`/api/auth/${caminho}`, {
+  const resposta = await fetch(caminho, {
     credentials: "same-origin",
+    cache: "no-store",
     ...resto,
     headers: {
       Accept: "application/json",
@@ -57,6 +65,10 @@ async function chamar<T>(
     corpo = {};
   }
   return { status: resposta.status, corpo };
+}
+
+function chamar<T>(caminho: string, init: RequestInit & { token?: string } = {}) {
+  return chamarApi<T>(`/api/auth/${caminho}`, init);
 }
 
 export function minutosRestantes(bloqueadoAte: string, agora = Date.now()): number {
@@ -78,7 +90,12 @@ function interpretar(status: number, corpo: Envelope<unknown>): ResultadoLogin {
   }
   if (status === 400) return { ok: false, tipo: "email", mensagem: MSG.email };
   if (status === 401) return { ok: false, tipo: "credencial", mensagem: MSG.credencial };
-  if (status === 403) return { ok: false, tipo: "desativado", mensagem: MSG.desativado };
+  if (status === 403) {
+    if (/vencida/i.test(corpo.mensagem ?? "")) {
+      return { ok: false, tipo: "vencida", mensagem: corpo.mensagem as string };
+    }
+    return { ok: false, tipo: "desativado", mensagem: MSG.desativado };
+  }
   if (status === 429) {
     const bloqueadoAte = (corpo.dados as { bloqueadoAte?: string } | null | undefined)?.bloqueadoAte;
     return {
@@ -134,5 +151,41 @@ export async function eu(token: string): Promise<Usuario | null> {
     return status === 200 && corpo.dados ? (corpo.dados as Usuario) : null;
   } catch {
     return null;
+  }
+}
+
+export type ResultadoTroca =
+  | { ok: true; dados: LoginDTO }
+  | { ok: false; tipo: "validacao"; mensagem: string; erros: ErroCampo[] }
+  | { ok: false; tipo: "sessao" | "rede" | "erro" | "recusada"; mensagem: string };
+
+/** Troca a senha provisória. Exige o token da sessão restrita. */
+export async function trocarSenha(
+  token: string,
+  senhaNova: string,
+  confirmacao: string,
+): Promise<ResultadoTroca> {
+  try {
+    const { status, corpo } = await chamar<LoginDTO>("trocar-senha", {
+      method: "POST",
+      token,
+      body: JSON.stringify({ senhaNova, confirmacao }),
+    });
+    if (status === 200 && corpo.dados) return { ok: true, dados: corpo.dados as LoginDTO };
+    if (status === 400) {
+      return {
+        ok: false,
+        tipo: "validacao",
+        mensagem: corpo.mensagem || "Corrija os campos indicados.",
+        erros: corpo.erros ?? [],
+      };
+    }
+    if (status === 401) return { ok: false, tipo: "sessao", mensagem: MSG.sessao };
+    if (status === 403 || status === 422) {
+      return { ok: false, tipo: "recusada", mensagem: corpo.mensagem || MSG.erro };
+    }
+    return { ok: false, tipo: "erro", mensagem: MSG.erroTroca };
+  } catch {
+    return { ok: false, tipo: "rede", mensagem: MSG.semConexaoTroca };
   }
 }

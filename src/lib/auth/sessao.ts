@@ -12,6 +12,8 @@ export type EstadoSessao = {
   semRede: boolean;
   /** Aviso mostrado na tela de login depois de uma saída sem conexão. */
   aviso: string;
+  /** Confirmação passageira exibida na casca do sistema (por exemplo, depois da troca de senha). */
+  notificacao: string;
 };
 
 const CHAVE_PERFIL = "av_perfil";
@@ -22,10 +24,12 @@ const MARGEM_MS = 60_000;
 export const AVISO_SAIDA_ADIADA =
   "Você saiu neste aparelho. O encerramento no servidor será concluído quando a conexão voltar.";
 
-const INICIAL: EstadoSessao = { situacao: "verificando", perfil: null, semRede: false, aviso: "" };
+const INICIAL: EstadoSessao = { situacao: "verificando", perfil: null, semRede: false, aviso: "", notificacao: "" };
 
 let estado: EstadoSessao = INICIAL;
 let tokenAcesso: string | null = null;
+/** Senha provisória digitada no login: fica só na memória, para a regra "diferente da provisória". */
+let provisoriaEmMemoria: string | null = null;
 let temporizador: ReturnType<typeof setTimeout> | undefined;
 let iniciada = false;
 let renovando: Promise<void> | null = null;
@@ -72,6 +76,7 @@ function agendar(expiraEm: string) {
 
 function aplicar(dto: LoginDTO) {
   tokenAcesso = dto.tokenAcesso;
+  if (!dto.senhaProvisoria) provisoriaEmMemoria = null;
   const perfil = perfilDe(dto);
   guardarPerfil(perfil);
   agendar(dto.expiraEm);
@@ -81,13 +86,40 @@ function aplicar(dto: LoginDTO) {
 function encerrarLocal() {
   clearTimeout(temporizador);
   tokenAcesso = null;
+  provisoriaEmMemoria = null;
   armazenamento()?.removeItem(CHAVE_PERFIL);
 }
 
-/** Chamada após um login bem-sucedido. */
-export function iniciarSessao(dto: LoginDTO) {
+/** Chamada após um login bem-sucedido. `senhaDigitada` só é retida se a conta exige a troca de senha. */
+export function iniciarSessao(dto: LoginDTO, senhaDigitada?: string) {
   armazenamento()?.removeItem(CHAVE_SAIDA_PENDENTE);
+  provisoriaEmMemoria = dto.senhaProvisoria && senhaDigitada ? senhaDigitada : null;
   aplicar(dto);
+}
+
+/** Senha provisória usada no login desta aba, se ainda estiver na memória. */
+export function obterProvisoria(): string | null {
+  return provisoriaEmMemoria;
+}
+
+/** Conclui a troca de senha: abre a sessão completa e avisa na casca do sistema. */
+export function concluirTrocaSenha(dto: LoginDTO) {
+  aplicar(dto);
+  definir({ notificacao: "Senha alterada com sucesso" });
+}
+
+/** A sessão deixou de valer no servidor: limpa o aparelho e volta ao login com o aviso. */
+export function expirarSessao(aviso: string) {
+  encerrarLocal();
+  definir({ situacao: "anonimo", perfil: null, semRede: false, aviso, notificacao: "" });
+}
+
+export function notificar(texto: string) {
+  definir({ notificacao: texto });
+}
+
+export function limparNotificacao() {
+  if (estado.notificacao) definir({ notificacao: "" });
 }
 
 export function obterToken(): string | null {
@@ -191,6 +223,7 @@ export function useSessao(): EstadoSessao {
 export function reiniciarParaTeste() {
   clearTimeout(temporizador);
   tokenAcesso = null;
+  provisoriaEmMemoria = null;
   iniciada = false;
   renovando = null;
   estado = INICIAL;

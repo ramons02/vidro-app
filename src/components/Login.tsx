@@ -51,7 +51,7 @@ export default function Login() {
     const r = await login(emailNormalizado, senha, manter);
     if (r.ok) {
       setSenha("");
-      iniciarSessao(r.dados);
+      iniciarSessao(r.dados, senha);
       return;
     }
     setErro(r.mensagem);

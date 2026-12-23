@@ -1,6 +1,12 @@
 "use client";
-import { useState } from "react";
-import { AVISO_SAIDA_ADIADA, rascunhosPendentes, sair, useSessao } from "@/lib/auth/sessao";
+import { useEffect, useState } from "react";
+import {
+  AVISO_SAIDA_ADIADA,
+  limparNotificacao,
+  rascunhosPendentes,
+  sair,
+  useSessao,
+} from "@/lib/auth/sessao";
 
 function iniciais(nome: string): string {
   return nome
@@ -19,10 +25,16 @@ export default function AppShell({
   titulo: string;
   children: React.ReactNode;
 }) {
-  const { perfil, semRede } = useSessao();
+  const { perfil, semRede, notificacao } = useSessao();
   const [menu, setMenu] = useState(false);
   const [confirmando, setConfirmando] = useState(0);
   const [saindo, setSaindo] = useState(false);
+
+  useEffect(() => {
+    if (!notificacao) return;
+    const t = setTimeout(limparNotificacao, 4000);
+    return () => clearTimeout(t);
+  }, [notificacao]);
 
   if (!perfil) return null;
 
@@ -83,6 +95,11 @@ export default function AppShell({
         </div>
       )}
       <main className="content">{children}</main>
+      {notificacao && (
+        <div className="toast" role="status">
+          {notificacao}
+        </div>
+      )}
     </div>
   );
 }
