@@ -7,11 +7,14 @@ import { lerCopia } from "@/lib/calculadora/vidros";
 import { carregarParametros, type Parametros } from "@/lib/orcamentos/parametros";
 import { gravarRascunho, lerRascunho } from "@/lib/orcamentos/local";
 import type { OrcamentoLocal, StatusOrcamento } from "@/lib/orcamentos/tipos";
+import { aprovarOrcamento, assinarProposta, buscarAssinatura } from "@/lib/propostas/assinaturaApi";
 import { baixarPdf, buscarProposta, enviarProposta } from "@/lib/propostas/api";
 import { propostaDoRascunho } from "@/lib/propostas/local";
 import { dataBr, deApi, MSG_PROPOSTA, type PropostaView } from "@/lib/propostas/tipos";
 import { textoDaFalha } from "@/lib/recurso";
 import { useOnline } from "@/lib/useOnline";
+import AssinaturaProposta from "./AssinaturaProposta";
+import type { FalhaAssinar } from "./AssinaturaCampo";
 import PropostaFolha from "./PropostaFolha";
 
 const ROTULO_STATUS: Record<StatusOrcamento, string> = {
@@ -44,6 +47,7 @@ export default function Proposta({ referencia }: { referencia: string }) {
   const [view, setView] = useState<PropostaView | null>(null);
   const [aviso, setAviso] = useState("");
   const [ocupado, setOcupado] = useState<"" | "pdf" | "envio">("");
+  const [aprovando, setAprovando] = useState(false);
   const [linkWhatsapp, setLinkWhatsapp] = useState("");
   const [linkPdf, setLinkPdf] = useState("");
   const [local, setLocal] = useState(false);
@@ -137,6 +141,52 @@ export default function Proposta({ referencia }: { referencia: string }) {
     else setLinkPdf(url);
   }
 
+  async function assinar(imagemPng: string): Promise<FalhaAssinar | null> {
+    setAviso("");
+    if (!gravado || idServidor === null) return { mensagem: MSG_PROPOSTA.assinaturaSincronizar };
+    const r = await assinarProposta(idServidor, imagemPng);
+    if (r.ok) {
+      setView((v) => (v ? { ...v, assinatura: r.dados } : v));
+      return null;
+    }
+    if (r.tipo === "sessao") {
+      expirarSessao(MSG.sessao);
+      return { mensagem: r.mensagem };
+    }
+    if (r.tipo === "conflito" && r.mensagem === MSG_PROPOSTA.jaAssinada) {
+      // Outro aparelho ou um duplo envio já assinou: mostra a assinatura gravada.
+      const g = await buscarAssinatura(idServidor);
+      if (g.ok) setView((v) => (v ? { ...v, assinatura: g.dados } : v));
+      setAviso(r.mensagem);
+      return null;
+    }
+    if (r.tipo === "validacao") return { mensagem: r.mensagem, limpar: true };
+    return { mensagem: r.tipo === "erro" ? MSG_PROPOSTA.assinaturaFalha : r.mensagem };
+  }
+
+  async function aprovar() {
+    if (idServidor === null || aprovando) return;
+    setAviso("");
+    if (!online) return setAviso(MSG_PROPOSTA.aprovarSemConexao);
+    setAprovando(true);
+    const r = await aprovarOrcamento(idServidor);
+    setAprovando(false);
+    if (!r.ok) {
+      if (r.tipo === "sessao") return expirarSessao(MSG.sessao);
+      return setAviso(r.tipo === "erro" ? MSG_PROPOSTA.falha : r.mensagem);
+    }
+    setView((v) => (v ? { ...v, status: "APROVADO" } : v));
+    if (orc) {
+      const atualizado: OrcamentoLocal = {
+        ...orc,
+        status: "APROVADO",
+        servidor: orc.servidor ? { ...orc.servidor, status: "APROVADO" } : orc.servidor,
+      };
+      gravarRascunho(atualizado);
+      setOrc(atualizado);
+    }
+  }
+
   async function enviar() {
     if (trava.current) return;
     setAviso("");
@@ -198,6 +248,15 @@ export default function Proposta({ referencia }: { referencia: string }) {
         </div>
       )}
       <PropostaFolha proposta={view} />
+      <AssinaturaProposta
+        idServidor={idServidor}
+        status={status}
+        online={online}
+        assinatura={view.assinatura ?? null}
+        onAssinar={assinar}
+        onAprovar={aprovar}
+        aprovando={aprovando}
+      />
       {aviso && (
         <div className="aviso" role="alert">
           {aviso}
