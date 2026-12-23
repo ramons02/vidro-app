@@ -129,9 +129,11 @@ test("Mostrar e Ocultar a senha (CA-6) e bloqueio com tempo restante", async ({ 
 test("Voltar ao site e Esqueci minha senha (CA-8)", async ({ page }) => {
   await simularApi(page, { logado: false });
   await page.goto("/sistema");
-  await page.getByRole("button", { name: "Esqueci minha senha" }).click();
+  await page.getByRole("link", { name: "Esqueci minha senha" }).click();
+  await expect(page).toHaveURL(/\/sistema\/recuperar-senha$/);
   await expect(page.getByRole("heading", { name: "Recuperar senha" })).toBeVisible();
-  await page.getByRole("button", { name: /Voltar para o login/ }).click();
+  await page.getByRole("link", { name: /Voltar para o login/ }).click();
+  await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
   await page.getByRole("link", { name: /Voltar ao site/ }).click();
   await expect(page).toHaveURL(/\/$/);
 });
