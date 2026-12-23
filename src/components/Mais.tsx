@@ -8,6 +8,7 @@ const MODULOS: { href: string; titulo: string; descricao: string; icone: NomeIco
   { href: "/sistema/materiais", titulo: "Materiais", descricao: "Preços e unidades", icone: "box" },
   { href: "/sistema/linhas-aluminio", titulo: "Linhas de alumínio", descricao: "Preço, trespasse e desconto", icone: "ruler" },
   { href: "/sistema/tipologias", titulo: "Tipologias", descricao: "Projetos prontos de vidro e alumínio", icone: "layers" },
+  { href: "/sistema/agenda", titulo: "Agenda", descricao: "Medições e instalações marcadas", icone: "ruler" },
   { href: "/sistema/financeiro", titulo: "Financeiro", descricao: "Lucro, saldo e lançamentos por obra", icone: "box" },
   { href: "/sistema/usuarios", titulo: "Usuários", descricao: "Administradores do sistema", icone: "users" },
 ];
