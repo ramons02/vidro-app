@@ -9,6 +9,7 @@ import { semearSincronizado } from "../proposta/apoio";
 import { ROTA_PROPOSTA } from "../proposta/apoioAssinatura";
 import { guia, rotaGuia } from "../guiaObra/apoio";
 import { projeto } from "../projetoTempera/apoio";
+import { plano as planoCorte } from "../planoCorte/apoio";
 
 vi.mock("next/link", () => ({
   default: ({ href, children, ...r }: { href: string; children: React.ReactNode }) => (
@@ -22,9 +23,9 @@ beforeEach(() => vi.spyOn(sessao, "obterToken").mockReturnValue("jwt"));
 afterEach(() => vi.restoreAllMocks());
 
 describe("Relatório do orçamento aprovado (FR-007, CA-6)", () => {
-  it("o registro tem as quatro abas, a Proposta, o Projeto p/ têmpera e o Guia entregues", () => {
+  it("o registro tem as quatro abas, a Proposta, o Projeto p/ têmpera, o Plano de corte e o Guia entregues", () => {
     expect(abasRelatorio.map((a) => a.rotulo)).toEqual(["Proposta", "Projeto p/ têmpera", "Plano de corte", "Guia instalador/cliente"]);
-    expect(abasRelatorio.filter((a) => a.disponivel).map((a) => a.rotulo)).toEqual(["Proposta", "Projeto p/ têmpera", "Guia instalador/cliente"]);
+    expect(abasRelatorio.filter((a) => a.disponivel).map((a) => a.rotulo)).toEqual(["Proposta", "Projeto p/ têmpera", "Plano de corte", "Guia instalador/cliente"]);
   });
 
   it("mostra quatro abas e a Proposta com a folha na aba inicial", async () => {
@@ -33,20 +34,6 @@ describe("Relatório do orçamento aprovado (FR-007, CA-6)", () => {
     render(<Relatorio referencia={o.idLocal} />);
     expect(await screen.findAllByRole("tab")).toHaveLength(4);
     expect(screen.getByRole("tab", { name: "Proposta" })).toHaveAttribute("aria-selected", "true");
-    expect(await screen.findByText("Box de banheiro")).toBeInTheDocument();
-  });
-
-  it("a aba da HU-17 mostra Disponível em breve.", async () => {
-    const o = semearSincronizado("APROVADO");
-    servidorFalso({ rotas: [ROTA_PROPOSTA("APROVADO")] });
-    render(<Relatorio referencia={o.idLocal} />);
-    for (const nome of ["Plano de corte"]) {
-      await userEvent.click(await screen.findByRole("tab", { name: nome }));
-      expect(screen.getByRole("tab", { name: nome })).toHaveAttribute("aria-selected", "true");
-      expect(screen.getByText("Disponível em breve.")).toBeInTheDocument();
-      expect(screen.queryByText("Box de banheiro")).not.toBeInTheDocument();
-    }
-    await userEvent.click(screen.getByRole("tab", { name: "Proposta" }));
     expect(await screen.findByText("Box de banheiro")).toBeInTheDocument();
   });
 
@@ -70,6 +57,19 @@ describe("Relatório do orçamento aprovado (FR-007, CA-6)", () => {
     render(<Relatorio referencia={o.idLocal} />);
     await userEvent.click(await screen.findByRole("tab", { name: "Guia instalador/cliente" }));
     expect(await screen.findByText("Guia da obra #0148")).toBeInTheDocument();
+    expect(screen.queryByText("Disponível em breve.")).not.toBeInTheDocument();
+  });
+});
+
+describe("Aba Plano de corte (HU-17)", () => {
+  it("mostra a tela real, não o aviso", async () => {
+    const o = semearSincronizado("APROVADO");
+    servidorFalso({
+      rotas: [ROTA_PROPOSTA("APROVADO"), { metodo: "GET", caminho: /plano-corte\/41$/, responder: () => ({ status: 200, corpo: { dados: planoCorte() } }) }],
+    });
+    render(<Relatorio referencia={o.idLocal} />);
+    await userEvent.click(await screen.findByRole("tab", { name: "Plano de corte" }));
+    expect(await screen.findByText("Plano de corte #0144")).toBeInTheDocument();
     expect(screen.queryByText("Disponível em breve.")).not.toBeInTheDocument();
   });
 });
