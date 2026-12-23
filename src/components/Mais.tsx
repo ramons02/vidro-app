@@ -5,6 +5,7 @@ const MODULOS: { href: string; titulo: string; descricao: string; icone: NomeIco
   { href: "/sistema/clientes", titulo: "Clientes", descricao: "Cadastro e histórico", icone: "users" },
   { href: "/sistema/materiais", titulo: "Materiais", descricao: "Preços e unidades", icone: "box" },
   { href: "/sistema/linhas-aluminio", titulo: "Linhas de alumínio", descricao: "Preço, trespasse e desconto", icone: "ruler" },
+  { href: "/sistema/tipologias", titulo: "Tipologias", descricao: "Projetos prontos de vidro e alumínio", icone: "layers" },
   { href: "/sistema/usuarios", titulo: "Usuários", descricao: "Administradores do sistema", icone: "users" },
 ];
 
