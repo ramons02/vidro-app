@@ -33,6 +33,17 @@ export const gravarTipologiasLocais = (l: Tipologia[]) => gravar(CHAVE_TIPOLOGIA
 export const lerLinhasLocais = () => ler<LinhaAluminio[]>(CHAVE_LINHAS);
 export const gravarLinhasLocais = (l: LinhaAluminio[]) => gravar(CHAVE_LINHAS, l);
 
+/** Depois de salvar ou excluir, a cópia local acompanha o servidor (FR-016). */
+export function incluirTipologiaLocal(t: Tipologia) {
+  const atual = lerTipologiasLocais() ?? [];
+  gravarTipologiasLocais([t, ...atual.filter((x) => x.id !== t.id)]);
+}
+
+export function removerTipologiaLocal(id: number) {
+  const atual = lerTipologiasLocais();
+  if (atual) gravarTipologiasLocais(atual.filter((x) => x.id !== id));
+}
+
 export type Biblioteca = { tipologias: Tipologia[]; linhas: LinhaAluminio[] };
 
 export type Carga =

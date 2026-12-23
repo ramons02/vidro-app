@@ -1,0 +1,95 @@
+{
+  "descricao": "Vetores P1 a P9 da prévia da lista de corte (HU-09). Entradas e medidas em texto decimal com ponto.",
+  "casos": [
+    {
+      "caso": "P1",
+      "entrada": { "larguraCm": "200", "alturaCm": "120", "folhas": 4, "trespasseCm": "3", "descontoAlturaCm": "4", "meiaEsquadria": true, "quantidade": 1 },
+      "esperado": [
+        { "peca": "Marco superior/inferior", "quantidade": 2, "medida": "200.0", "angulo": "45° / 45°" },
+        { "peca": "Marco lateral", "quantidade": 2, "medida": "120.0", "angulo": "45° / 45°" },
+        { "peca": "Folha travessa", "quantidade": 8, "medida": "53.0", "angulo": "90° / 90°" },
+        { "peca": "Folha montante", "quantidade": 8, "medida": "116.0", "angulo": "90° / 90°" }
+      ]
+    },
+    {
+      "caso": "P2",
+      "entrada": { "larguraCm": "200", "alturaCm": "120", "folhas": 2, "trespasseCm": "3", "descontoAlturaCm": "4", "meiaEsquadria": true, "quantidade": 1 },
+      "esperado": [
+        { "peca": "Marco superior/inferior", "quantidade": 2, "medida": "200.0", "angulo": "45° / 45°" },
+        { "peca": "Marco lateral", "quantidade": 2, "medida": "120.0", "angulo": "45° / 45°" },
+        { "peca": "Folha travessa", "quantidade": 4, "medida": "103.0", "angulo": "90° / 90°" },
+        { "peca": "Folha montante", "quantidade": 4, "medida": "116.0", "angulo": "90° / 90°" }
+      ]
+    },
+    {
+      "caso": "P3",
+      "entrada": { "larguraCm": "100", "alturaCm": "120", "folhas": 3, "trespasseCm": "3", "descontoAlturaCm": "4", "meiaEsquadria": true, "quantidade": 1 },
+      "esperado": [
+        { "peca": "Marco superior/inferior", "quantidade": 2, "medida": "100.0", "angulo": "45° / 45°" },
+        { "peca": "Marco lateral", "quantidade": 2, "medida": "120.0", "angulo": "45° / 45°" },
+        { "peca": "Folha travessa", "quantidade": 6, "medida": "36.3", "angulo": "90° / 90°" },
+        { "peca": "Folha montante", "quantidade": 6, "medida": "116.0", "angulo": "90° / 90°" }
+      ]
+    },
+    {
+      "caso": "P4",
+      "entrada": { "larguraCm": "100.5", "alturaCm": "120", "folhas": 2, "trespasseCm": "3", "descontoAlturaCm": "4", "meiaEsquadria": true, "quantidade": 1 },
+      "esperado": [
+        { "peca": "Marco superior/inferior", "quantidade": 2, "medida": "100.5", "angulo": "45° / 45°" },
+        { "peca": "Marco lateral", "quantidade": 2, "medida": "120.0", "angulo": "45° / 45°" },
+        { "peca": "Folha travessa", "quantidade": 4, "medida": "53.3", "angulo": "90° / 90°" },
+        { "peca": "Folha montante", "quantidade": 4, "medida": "116.0", "angulo": "90° / 90°" }
+      ]
+    },
+    {
+      "caso": "P5",
+      "entrada": { "larguraCm": "60", "alturaCm": "40", "folhas": 1, "trespasseCm": "3", "descontoAlturaCm": "4", "meiaEsquadria": true, "quantidade": 1 },
+      "esperado": [
+        { "peca": "Marco superior/inferior", "quantidade": 2, "medida": "60.0", "angulo": "45° / 45°" },
+        { "peca": "Marco lateral", "quantidade": 2, "medida": "40.0", "angulo": "45° / 45°" },
+        { "peca": "Folha travessa", "quantidade": 2, "medida": "63.0", "angulo": "90° / 90°" },
+        { "peca": "Folha montante", "quantidade": 2, "medida": "36.0", "angulo": "90° / 90°" }
+      ]
+    },
+    {
+      "caso": "P6",
+      "entrada": { "larguraCm": "200", "alturaCm": "120", "folhas": 4, "trespasseCm": "3", "descontoAlturaCm": "4", "meiaEsquadria": false, "quantidade": 1 },
+      "esperado": [
+        { "peca": "Marco superior/inferior", "quantidade": 2, "medida": "200.0", "angulo": "90° / 90°" },
+        { "peca": "Marco lateral", "quantidade": 2, "medida": "120.0", "angulo": "90° / 90°" },
+        { "peca": "Folha travessa", "quantidade": 8, "medida": "53.0", "angulo": "90° / 90°" },
+        { "peca": "Folha montante", "quantidade": 8, "medida": "116.0", "angulo": "90° / 90°" }
+      ]
+    },
+    {
+      "caso": "P7",
+      "entrada": { "larguraCm": "200", "alturaCm": "120", "folhas": 2, "trespasseCm": "3.5", "descontoAlturaCm": "4.5", "meiaEsquadria": true, "quantidade": 1 },
+      "esperado": [
+        { "peca": "Marco superior/inferior", "quantidade": 2, "medida": "200.0", "angulo": "45° / 45°" },
+        { "peca": "Marco lateral", "quantidade": 2, "medida": "120.0", "angulo": "45° / 45°" },
+        { "peca": "Folha travessa", "quantidade": 4, "medida": "103.5", "angulo": "90° / 90°" },
+        { "peca": "Folha montante", "quantidade": 4, "medida": "115.5", "angulo": "90° / 90°" }
+      ]
+    },
+    {
+      "caso": "P8",
+      "entrada": { "larguraCm": "200", "alturaCm": "120", "folhas": 2, "trespasseCm": "0", "descontoAlturaCm": "0", "meiaEsquadria": true, "quantidade": 1 },
+      "esperado": [
+        { "peca": "Marco superior/inferior", "quantidade": 2, "medida": "200.0", "angulo": "45° / 45°" },
+        { "peca": "Marco lateral", "quantidade": 2, "medida": "120.0", "angulo": "45° / 45°" },
+        { "peca": "Folha travessa", "quantidade": 4, "medida": "100.0", "angulo": "90° / 90°" },
+        { "peca": "Folha montante", "quantidade": 4, "medida": "120.0", "angulo": "90° / 90°" }
+      ]
+    },
+    {
+      "caso": "P9",
+      "entrada": { "larguraCm": "200", "alturaCm": "120", "folhas": 2, "trespasseCm": "3", "descontoAlturaCm": "120", "meiaEsquadria": true, "quantidade": 1 },
+      "esperado": [
+        { "peca": "Marco superior/inferior", "quantidade": 2, "medida": "200.0", "angulo": "45° / 45°" },
+        { "peca": "Marco lateral", "quantidade": 2, "medida": "120.0", "angulo": "45° / 45°" },
+        { "peca": "Folha travessa", "quantidade": 4, "medida": "103.0", "angulo": "90° / 90°" },
+        { "peca": "Folha montante", "quantidade": 4, "medida": null, "angulo": "90° / 90°", "aviso": "Desconto igual ou maior que o vão de exemplo." }
+      ]
+    }
+  ]
+}
