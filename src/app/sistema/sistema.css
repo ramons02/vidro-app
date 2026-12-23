@@ -192,3 +192,88 @@ select.f { appearance: auto; }
 .lista-linhas li span { color: var(--mut); font-size: 12px; }
 @media (min-width: 700px) { .tip-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1000px) { .tip-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.previa-desenho { width: 120px; margin: 0 auto 10px; }
+.previa-desenho .desenho { width: 100%; display: block; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 10px; }
+@media (min-width: 420px) { .grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sub-titulo { margin-top: 14px; }
+.previa-corte { margin-top: 6px; }
+table.cut { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; }
+table.cut th { text-align: left; color: var(--mut); font-weight: 600; padding: 4px 4px 6px 0; }
+table.cut td { padding: 6px 4px 6px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; vertical-align: top; }
+table.cut th:nth-child(2), table.cut td:nth-child(2) { width: 12%; }
+table.cut .pill { white-space: normal; font-size: 10px; padding: 2px 6px; }
+
+/* calculadora */
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 8px; }
+.grid3 .campo { min-width: 0; }
+@media (max-width: 359px) { .grid3 { grid-template-columns: minmax(0, 1fr); } }
+.total { background: var(--brand); color: #fff; border-radius: 16px; padding: 14px; margin: 12px 0; display: flex; flex-direction: column; gap: 6px; }
+.total > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14px; }
+.total > div > span:last-child { text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.total .big { font-size: 18px; font-weight: 800; border-top: 1px solid rgba(255, 255, 255, 0.25); padding-top: 8px; margin-top: 2px; }
+.total-vazio { margin: 0; font-size: 14px; }
+.atalho-calc { margin-bottom: 12px; text-decoration: none; }
+
+/* orçamento */
+.orc-topo { margin-bottom: 10px; }
+.orc-topo h2 { overflow-wrap: anywhere; }
+.orc-topo .pills { margin-top: 4px; }
+.card + .card, .card + .btn, .item-orc + .btn, form .card { margin-bottom: 12px; }
+.item-orc { min-width: 0; }
+.item-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.item-topo h3 { margin: 0; color: #15132b; font-size: 15px; font-weight: 700; }
+.item-topo .lnk { padding: 10px 6px; min-height: 44px; }
+.item-peca { display: flex; align-items: center; gap: 12px; margin-top: 4px; min-width: 0; }
+.previa-peca { width: 96px; flex-shrink: 0; }
+.desenho-peca { width: 100%; display: block; }
+.item-valor { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px; }
+.item-valor .medidas { font-weight: 600; overflow-wrap: anywhere; }
+.item-valor .d { color: var(--mut); font-size: 12px; overflow-wrap: anywhere; }
+.item-valor strong { font-size: 18px; color: var(--brand); overflow-wrap: anywhere; }
+.campo-aviso { margin: 6px 0 0; }
+.btn.ghost.block { margin-bottom: 12px; }
+.orc-numero { white-space: nowrap; }
+
+/* esquadria */
+.esq-rodape { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; min-width: 0; }
+.esq-linhas { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 13px; margin-top: 6px; min-width: 0; }
+.esq-linhas > * { overflow-wrap: anywhere; min-width: 0; }
+.esq-linhas strong { text-align: right; }
+.esq-soma { color: var(--mut); font-size: 12px; flex-wrap: wrap; }
+.esq-rodape table.cut { margin-bottom: 4px; }
+.esq-rodape table.cut th:nth-child(2), .esq-rodape table.cut td:nth-child(2) { width: 12%; }
+.esq-rodape table.cut th:nth-child(4), .esq-rodape table.cut td:nth-child(4) { width: 30%; }
+
+/* Proposta (HU-13) */
+.folha { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; font-size: 13px; line-height: 1.5; margin-bottom: 12px; overflow-wrap: anywhere; }
+.folha-topo { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.folha-topo img { width: 44px; height: 44px; border-radius: 10px; flex: none; }
+.folha-topo h3 { font-size: 16px; color: #100072; margin: 0; }
+.folha-topo span { display: block; color: var(--mut); font-size: 12px; }
+.folha-aviso { background: #fdf0d0; color: #7a5200; border-radius: 8px; padding: 6px 10px; font-weight: 700; font-size: 12px; margin-bottom: 8px; }
+.folha-itens { margin: 10px 0; border-top: 1px solid var(--line); }
+.folha-item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.folha-item .grow { flex: 1 1 0; min-width: 0; }
+.folha-item .t { font-weight: 600; }
+.folha-item .d { color: var(--mut); font-size: 12px; }
+.folha-item .v { font-weight: 700; white-space: nowrap; }
+.folha-totais > div { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
+.folha-totais .big { font-size: 17px; font-weight: 800; color: #100072; border-top: 2px solid #27B4D8; margin-top: 4px; padding-top: 6px; }
+.folha-slogan { text-align: center; color: #27B4D8; font-weight: 700; margin-top: 12px; }
+.proposta-acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.proposta-acoes .btn { flex: 1 1 140px; }
+.btn.wa { background: #1f9d55; }
+a.btn.block { margin-bottom: 12px; }
+
+/* Assinatura da proposta (HU-14) */
+.assinatura { margin: 0 -6px 12px; padding: 12px 6px; min-width: 0; }
+.assinatura-aceite { font-size: 13px; margin: 0 0 8px; overflow-wrap: anywhere; }
+.assinatura-area { display: block; width: 100%; max-width: 100%; height: auto; aspect-ratio: 600 / 260; min-height: 120px; background: #fff; border: 2px dashed #27B4D8; border-radius: 12px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: crosshair; margin-bottom: 10px; }
+.assinatura-area.desabilitada { opacity: 0.5; cursor: default; }
+.assinatura-acoes { display: flex; gap: 8px; }
+.assinatura-acoes .btn { flex: 1 1 0; min-height: 44px; }
+.assinatura-frase { font-weight: 700; color: #100072; margin: 0 0 8px; }
+.assinatura-imagem { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; background: #fff; margin-bottom: 8px; }
+.assinatura-dados { font-size: 12px; color: var(--mut); margin: 0 0 10px; overflow-wrap: anywhere; }
+.assinatura .btn.block { min-height: 44px; }

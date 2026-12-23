@@ -97,3 +97,21 @@ describe("Mais: Tipologias", () => {
     expect(screen.getByRole("link", { name: /Tipologias/ })).toHaveAttribute("href", "/sistema/tipologias");
   });
 });
+
+describe("Calculadora na navegação", () => {
+  it("tem o item Calc. nas duas barras e o título Calculadora", () => {
+    mocks.caminho = "/sistema/calculadora";
+    render(
+      <AppShell>
+        <p>x</p>
+      </AppShell>,
+    );
+    for (const nav of screen.getAllByRole("navigation", { name: "Principal" })) {
+      const a = nav.querySelector('a[href="/sistema/calculadora"]');
+      expect(a).toHaveTextContent("Calc.");
+      expect(a).toHaveAttribute("aria-current", "page");
+      expect(nav.querySelector('a[href="/sistema/mais"]')).not.toHaveAttribute("aria-current");
+    }
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Calculadora");
+  });
+});
