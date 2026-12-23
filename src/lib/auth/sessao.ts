@@ -131,6 +131,16 @@ export function rascunhosPendentes(): number {
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
+/** Guarda quantos rascunhos ainda não foram sincronizados, para o aviso ao sair (HU-11). */
+export function definirRascunhosPendentes(n: number) {
+  try {
+    if (n > 0) armazenamento()?.setItem(CHAVE_RASCUNHOS, String(n));
+    else armazenamento()?.removeItem(CHAVE_RASCUNHOS);
+  } catch {
+    // Armazenamento bloqueado: o aviso ao sair apenas não aparece.
+  }
+}
+
 /** Renova em segundo plano. Sem rede, mantém o app aberto com o perfil guardado. */
 export function renovarSessao(): Promise<void> {
   if (renovando) return renovando;

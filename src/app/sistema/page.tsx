@@ -9,7 +9,10 @@ export default function Inicio() {
     <>
       <h2>Olá, {primeiroNome}</h2>
       <p className="sub">Bem-vindo ao sistema da Arte Vidros.</p>
-      <Link href="/sistema/calculadora" className="btn block atalho-calc">
+      <Link href="/sistema/orcamentos/novo" className="btn block atalho-calc">
+        Novo orçamento
+      </Link>
+      <Link href="/sistema/calculadora" className="btn ghost block atalho-calc">
         Calculadora
       </Link>
       <div className="card">

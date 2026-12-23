@@ -37,7 +37,14 @@ const TITULOS: Record<string, string> = {
   "/sistema/tipologias": "Tipologias",
   "/sistema/tipologias/nova": "Tipologias",
   "/sistema/usuarios": "Usuários",
+  "/sistema/orcamentos/novo": "Novo orçamento",
 };
+
+function tituloDa(caminho: string): string {
+  if (TITULOS[caminho]) return TITULOS[caminho];
+  if (caminho.startsWith("/sistema/orcamentos/")) return "Orçamento";
+  return "Início";
+}
 
 /** Aba ativa: as telas abertas pelo Mais mantêm o Mais marcado. */
 function abaAtiva(caminho: string): string {
@@ -70,7 +77,7 @@ function Navegacao({ id, caminho }: { id: string; caminho: string }) {
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const caminho = usePathname();
-  const titulo = TITULOS[caminho] ?? "Início";
+  const titulo = tituloDa(caminho);
   const { perfil, semRede, notificacao } = useSessao();
   const [menu, setMenu] = useState(false);
   const [confirmando, setConfirmando] = useState(0);

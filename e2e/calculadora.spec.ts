@@ -60,10 +60,10 @@ test("funciona sem conexão e Usar no orçamento sem conexão (CA-4)", async ({ 
   await expect(page.locator(".total")).toContainText("0,70 m²");
   await expect(page.locator(".total")).toContainText("R$ 314,87");
   await expect(page.getByText(/Sem conexão\. Usando os preços de \d{2}\/\d{2}\/\d{4}\./)).toBeVisible();
-  // A tela de orçamento (HU-11) ainda não existe neste app: confere que a navegação é pedida com os parâmetros certos.
-  const pedido = page.waitForRequest((r) => r.url().includes("/sistema/orcamentos/novo?largura=123.4&altura=56.7&quantidade=1&material=3"));
+  // A tela de novo orçamento (HU-11) abre na hora, sem conexão, com o item vindo da calculadora.
   await page.getByRole("button", { name: "Usar no orçamento" }).click();
-  await pedido;
+  await page.waitForURL("**/sistema/orcamentos/novo?largura=123.4&altura=56.7&quantidade=1&material=3");
+  await expect(page.getByRole("heading", { name: "Novo orçamento", level: 2 })).toBeVisible();
   await context.setOffline(false);
 });
 

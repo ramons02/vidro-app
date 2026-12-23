@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import SessaoGuarda from "@/components/SessaoGuarda";
 import "./sistema.css";
 
@@ -8,5 +9,11 @@ export const metadata: Metadata = {
 };
 
 export default function SistemaLayout({ children }: { children: React.ReactNode }) {
-  return <SessaoGuarda>{children}</SessaoGuarda>;
+  // Rotas com parâmetro (por exemplo, /sistema/orcamentos/[ref]) leem o endereço só no aparelho: o Suspense deixa
+  // o restante da página ser montado na hora, sem bloquear a geração estática das demais telas.
+  return (
+    <Suspense fallback={null}>
+      <SessaoGuarda>{children}</SessaoGuarda>
+    </Suspense>
+  );
 }
