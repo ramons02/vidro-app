@@ -16,6 +16,7 @@ import type { EsquadriaLocal, ItemDTO, ItemLocal, OrcamentoDTO, OrcamentoLocal, 
 import { useOnline } from "@/lib/useOnline";
 import CamposOrcamento, { type DadosCampos, type ErrosCampos } from "./CamposOrcamento";
 import ItemEsquadria, { RodapeEsquadria, type ExibicaoEsquadria } from "./ItemEsquadria";
+import MarcaPendente from "../offline/MarcaPendente";
 import ItemVidro from "./ItemVidro";
 import ResumoOrcamento from "./ResumoOrcamento";
 
@@ -351,7 +352,7 @@ export default function EditorOrcamento({ referencia }: { referencia: string }) 
         </h2>
         <div className="pills">
           <span className={`pill ${leitura ? "p-blue" : "p-ok"}`}>{ROTULO_STATUS[orc.status]}</span>
-          {!orc.sincronizado && <span className="pill p-warn">{MSG_ORC.aguardando}</span>}
+          <MarcaPendente visivel={!orc.sincronizado} />
         </div>
       </div>
       {!online && !leitura && (

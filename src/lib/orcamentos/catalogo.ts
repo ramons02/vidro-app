@@ -1,10 +1,10 @@
 import { carregarClientes } from "@/lib/clientes/cache";
-import type { Cliente } from "@/lib/clientes/api";
+import type { ClienteLocal } from "@/lib/offline/clientes";
 import { carregarVidros, lerCopia } from "@/lib/calculadora/vidros";
 import type { Material } from "@/lib/materiais/api";
 
 export type Catalogo = {
-  clientes: Cliente[];
+  clientes: ClienteLocal[];
   /** Todos os materiais conhecidos, ativos ou não, para reconhecer o que foi inativado. */
   materiais: Material[];
   /** Vidros ativos em m², em ordem alfabética. */

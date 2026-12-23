@@ -98,6 +98,8 @@ export type OrcamentoLocal = {
   numeroFormatado?: string;
   status: StatusOrcamento;
   clienteId: number | null;
+  /** Cliente cadastrado sem conexão e ainda não enviado: o `clienteId` é o temporário (negativo) dele (HU-22, FR-026). */
+  clienteIdLocal?: string;
   clienteNome: string;
   descricao: string;
   /** Texto do campo, por exemplo "15". */
@@ -107,6 +109,8 @@ export type OrcamentoLocal = {
   /** Falso enquanto houver alteração que o servidor ainda não confirmou. */
   sincronizado: boolean;
   ultimaAlteracao: string;
+  /** Total calculado no aparelho na última edição, para avisar se o servidor recalcular diferente (FR-019). */
+  valorTotalPrevia?: string;
   /** Última resposta do servidor: seus valores prevalecem enquanto não houver alteração local. */
   servidor?: OrcamentoDTO;
 };

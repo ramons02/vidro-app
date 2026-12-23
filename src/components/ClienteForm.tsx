@@ -11,12 +11,13 @@ import {
   type ClienteForm as Dados,
 } from "@/lib/clientes/api";
 import { formatarTelefone, mascararTelefone, telefoneValido } from "@/lib/clientes/telefone";
+import { cadastrarClienteOffline } from "@/lib/offline/clientes";
 import { textoDaFalha } from "@/lib/recurso";
 
 type Campo = keyof Dados;
 type Erros = Partial<Record<Campo, string>>;
 
-export const MSG_NOVO_OFFLINE = "Sem conexão. Conecte-se para cadastrar o cliente.";
+export const MSG_NOVO_OFFLINE = "Cliente salvo neste aparelho. Será enviado quando a conexão voltar.";
 
 function dadosIniciais(c?: Cliente): Dados {
   return {
@@ -69,7 +70,9 @@ export default function ClienteForm({
     setErros(invalidos);
     if (Object.keys(invalidos).length > 0) return;
     if (!navigator.onLine) {
-      setGeral(cliente ? MSG_CLIENTES.semConexao : MSG_NOVO_OFFLINE);
+      if (cliente) return setGeral(MSG_CLIENTES.semConexao);
+      // Cliente novo sem conexão: guarda no aparelho e entra na fila como CRIAR_CLIENTE (HU-22, FR-026).
+      onSalvo(cadastrarClienteOffline(f), MSG_NOVO_OFFLINE);
       return;
     }
     emEnvio.current = true;

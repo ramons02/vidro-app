@@ -1,11 +1,11 @@
 import { listarMateriais, type Material } from "@/lib/materiais/api";
+import { gravarItem, lerItem } from "@/lib/offline/db";
 import { ordenarPorNome } from "@/lib/clientes/normalizarBusca";
 
 /**
  * Cópia local dos materiais para a calculadora funcionar sem conexão (FR-010).
- * Enquanto a base offline completa (HU-22) não existe, fica no armazenamento do navegador.
+ * Fica no armazém `materiais` da base local (IndexedDB, HU-22).
  */
-const CHAVE = "vidro-offline:materiais";
 
 type Copia = { materiais: Material[]; atualizadoEm: string };
 
@@ -16,20 +16,11 @@ export const MSG_VIDROS = {
 } as const;
 
 export function lerCopia(): Copia | null {
-  try {
-    const bruto = window.localStorage.getItem(CHAVE);
-    return bruto ? (JSON.parse(bruto) as Copia) : null;
-  } catch {
-    return null;
-  }
+  return lerItem<Copia>("materiais", "lista");
 }
 
 function gravarCopia(c: Copia) {
-  try {
-    window.localStorage.setItem(CHAVE, JSON.stringify(c));
-  } catch {
-    // Sem espaço ou armazenamento bloqueado: segue com os dados em memória.
-  }
+  gravarItem("materiais", "lista", c);
 }
 
 /** Vidros da calculadora: material ativo, categoria vidro e unidade m², em ordem alfabética. */

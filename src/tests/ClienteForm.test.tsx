@@ -82,15 +82,15 @@ describe("ClienteForm", () => {
     liberar(ok(SALVO));
   });
 
-  it("sem conexão avisa e mantém o que foi digitado", async () => {
+  it("cliente novo sem conexão fica guardado no aparelho e vai para a fila, sem chamar a API (HU-22)", async () => {
     const u = userEvent.setup();
     vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
     const criar = vi.spyOn(api, "criarCliente");
-    render(<ClienteForm onSalvo={() => {}} onCancelar={() => {}} />);
+    const salvo = vi.fn();
+    render(<ClienteForm onSalvo={salvo} onCancelar={() => {}} />);
     await u.type(screen.getByLabelText("Nome"), "Maria");
     await u.click(screen.getByRole("button", { name: "Salvar" }));
-    expect(screen.getByText("Sem conexão. Conecte-se para cadastrar o cliente.")).toBeInTheDocument();
-    expect(screen.getByLabelText("Nome")).toHaveValue("Maria");
+    expect(salvo).toHaveBeenCalledWith(expect.objectContaining({ nome: "Maria", pendente: true }), "Cliente salvo neste aparelho. Será enviado quando a conexão voltar.");
     expect(criar).not.toHaveBeenCalled();
   });
 

@@ -2,7 +2,7 @@
 import { useId } from "react";
 import { limitarEntradaDecimal } from "@/lib/decimal";
 import { MSG_ORC } from "@/lib/orcamentos/entrada";
-import type { Cliente } from "@/lib/clientes/api";
+import type { ClienteLocal } from "@/lib/offline/clientes";
 
 export type DadosCampos = { clienteId: number | null; descricao: string; percentualInstalacao: string; validadeDias: string };
 export type ErrosCampos = Partial<Record<keyof DadosCampos, string>>;
@@ -11,12 +11,12 @@ type Props = {
   dados: DadosCampos;
   erros: ErrosCampos;
   /** Clientes ativos para escolher. */
-  clientes: Cliente[];
+  clientes: ClienteLocal[];
   /** Nome guardado no rascunho, usado quando o cliente não está mais na lista ativa. */
   clienteNome: string;
   clienteInativo: boolean;
   desabilitado: boolean;
-  onAlterar: (parcial: Partial<DadosCampos> & { clienteNome?: string }) => void;
+  onAlterar: (parcial: Partial<DadosCampos> & { clienteNome?: string; clienteIdLocal?: string }) => void;
   onSair: (campo: keyof DadosCampos) => void;
 };
 
@@ -45,7 +45,9 @@ export default function CamposOrcamento({ dados, erros, clientes, clienteNome, c
           disabled={desabilitado}
           onChange={(e) => {
             const v = e.target.value === "" ? null : Number(e.target.value);
-            onAlterar({ clienteId: v, clienteNome: clientes.find((c) => c.id === v)?.nome ?? "" });
+            const c = clientes.find((x) => x.id === v);
+            // Cliente cadastrado sem conexão: o rascunho guarda o idLocal dele para a fila (HU-22, FR-026).
+            onAlterar({ clienteId: v, clienteNome: c?.nome ?? "", clienteIdLocal: c?.pendente && c.idLocal ? c.idLocal : undefined });
           }}
           onBlur={() => onSair("clienteId")}
           {...liga("clienteId")}

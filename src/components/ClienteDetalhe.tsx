@@ -8,10 +8,11 @@ import {
   MSG_CLIENTES,
   reativarCliente,
   removerCliente,
-  type Cliente,
   type HistoricoItem,
 } from "@/lib/clientes/api";
 import { formatarTelefone } from "@/lib/clientes/telefone";
+import type { ClienteLocal } from "@/lib/offline/clientes";
+import MarcaPendente from "./offline/MarcaPendente";
 import { formatarMoeda } from "@/lib/decimal";
 import { textoDaFalha, type Resultado } from "@/lib/recurso";
 import { useOnline } from "@/lib/useOnline";
@@ -29,7 +30,7 @@ export default function ClienteDetalhe({
   onMudou,
   onRemovido,
 }: {
-  cliente: Cliente;
+  cliente: ClienteLocal;
   onEditar: () => void;
   onFechar: () => void;
   /** Chamado depois de desativar ou reativar, para a lista recarregar. */
@@ -46,6 +47,8 @@ export default function ClienteDetalhe({
   const emAcao = useRef(false);
 
   useEffect(() => {
+    // Cliente ainda não enviado não tem histórico no servidor.
+    if (cliente.pendente) return;
     let vivo = true;
     void historicoCliente(cliente.id).then((r) => {
       if (!vivo) return;
@@ -56,7 +59,7 @@ export default function ClienteDetalhe({
     return () => {
       vivo = false;
     };
-  }, [cliente.id]);
+  }, [cliente.id, cliente.pendente]);
 
   async function agir<T>(pedido: () => Promise<Resultado<T>>, aoSucesso: (m: string) => void) {
     if (emAcao.current) return;
@@ -114,11 +117,14 @@ export default function ClienteDetalhe({
         <dd>{cliente.cidade || "Não informado"}</dd>
       </dl>
 
+      <MarcaPendente visivel={!!cliente.pendente} />
+
       <h3>Histórico</h3>
-      {falhaHist && <p className="vazio">{falhaHist}</p>}
-      {!falhaHist && historico === null && <p className="vazio">Carregando histórico…</p>}
-      {historico && historico.length === 0 && <p className="vazio">{MSG_CLIENTES.semHistorico}</p>}
-      {historico && historico.length > 0 && (
+      {cliente.pendente && <p className="vazio">{MSG_CLIENTES.semHistorico}</p>}
+      {!cliente.pendente && falhaHist && <p className="vazio">{falhaHist}</p>}
+      {!cliente.pendente && !falhaHist && historico === null && <p className="vazio">Carregando histórico…</p>}
+      {!cliente.pendente && historico && historico.length === 0 && <p className="vazio">{MSG_CLIENTES.semHistorico}</p>}
+      {!cliente.pendente && historico && historico.length > 0 && (
         <ul className="historico">
           {historico.map((h) => (
             <li key={`${h.tipo}-${h.id}`}>
@@ -134,7 +140,7 @@ export default function ClienteDetalhe({
         </ul>
       )}
 
-      {!online && !aviso && (
+      {!cliente.pendente && !online && !aviso && (
         <div className="aviso" role="status">
           {MSG_CLIENTES.semConexao}
         </div>
@@ -153,7 +159,7 @@ export default function ClienteDetalhe({
         </div>
       )}
 
-      {confirmando ? (
+      {cliente.pendente ? null : confirmando ? (
         <div className="confirma" role="alertdialog" aria-label="Confirmar remoção">
           <p>Remover este cliente apaga os dados dele de forma definitiva. Deseja remover?</p>
           <div className="form-acoes">

@@ -1,36 +1,24 @@
-import { definirRascunhosPendentes } from "@/lib/auth/sessao";
+import { gravarItem, lerItem, novoUuid } from "@/lib/offline/db";
+import { atualizarPendencias } from "@/lib/offline/pendencias";
+import { registrarAlteracao } from "@/lib/offline/rascunhos";
 import type { EsquadriaLocal, ItemLocal, OrcamentoLocal, TipoItem } from "./tipos";
 
 /**
- * Armazenamento local dos rascunhos de orçamento (FR-005, FR-006). Enquanto a base offline completa (HU-22)
- * não existe, fica no localStorage, atrás de uma interface pequena que pode passar a usar IndexedDB sem mudar
- * as telas. Nada de token ou senha é guardado aqui.
+ * Armazenamento local dos rascunhos de orçamento (FR-005, FR-006): armazém `orcamentos` da base local (IndexedDB,
+ * HU-22), atrás de uma interface síncrona. Nada de token ou senha é guardado aqui.
  */
-const CHAVE = "vidro-offline:orcamentos";
 
 export function novoId(): string {
-  const c = globalThis.crypto;
-  if (c && typeof c.randomUUID === "function") return c.randomUUID();
-  const hex = (n: number) => Array.from({ length: n }, () => Math.floor(Math.random() * 16).toString(16)).join("");
-  return `${hex(8)}-${hex(4)}-4${hex(3)}-8${hex(3)}-${hex(12)}`;
+  return novoUuid();
 }
 
 export function lerRascunhos(): OrcamentoLocal[] {
-  try {
-    const bruto = window.localStorage.getItem(CHAVE);
-    return bruto ? (JSON.parse(bruto) as OrcamentoLocal[]) : [];
-  } catch {
-    return [];
-  }
+  return lerItem<OrcamentoLocal[]>("orcamentos", "lista") ?? [];
 }
 
 function gravarTodos(lista: OrcamentoLocal[]) {
-  try {
-    window.localStorage.setItem(CHAVE, JSON.stringify(lista));
-  } catch {
-    // Sem espaço ou armazenamento bloqueado: a tela segue com os dados em memória.
-  }
-  definirRascunhosPendentes(lista.filter((o) => !o.sincronizado).length);
+  gravarItem("orcamentos", "lista", lista);
+  atualizarPendencias();
 }
 
 /** Procura pelo identificador local ou, se a referência for numérica, pelo identificador do servidor. */
@@ -47,6 +35,8 @@ export function gravarRascunho(o: OrcamentoLocal) {
   if (i >= 0) lista[i] = o;
   else lista.unshift(o);
   gravarTodos(lista);
+  // Alteração ainda não confirmada pelo servidor entra na fila de sincronização (HU-22, FR-008).
+  registrarAlteracao(o);
 }
 
 export function itemVazio(
@@ -65,6 +55,7 @@ export function trocarTipoItem(item: ItemLocal, tipo: TipoItem, esquadria: Esqua
 
 export type DadosNovo = {
   clienteId: number | null;
+  clienteIdLocal?: string;
   clienteNome: string;
   descricao: string;
   percentualInstalacao: string;
@@ -85,6 +76,7 @@ export function novoRascunho(d: DadosNovo): OrcamentoLocal {
     idLocal: novoId(),
     status: "RASCUNHO",
     clienteId: d.clienteId,
+    ...(d.clienteIdLocal ? { clienteIdLocal: d.clienteIdLocal } : {}),
     clienteNome: d.clienteNome,
     descricao: d.descricao,
     percentualInstalacao: d.percentualInstalacao,
