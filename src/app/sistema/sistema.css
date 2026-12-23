@@ -203,3 +203,14 @@ table.cut th { text-align: left; color: var(--mut); font-weight: 600; padding: 4
 table.cut td { padding: 6px 4px 6px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; vertical-align: top; }
 table.cut th:nth-child(2), table.cut td:nth-child(2) { width: 12%; }
 table.cut .pill { white-space: normal; font-size: 10px; padding: 2px 6px; }
+
+/* calculadora */
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 8px; }
+.grid3 .campo { min-width: 0; }
+@media (max-width: 359px) { .grid3 { grid-template-columns: minmax(0, 1fr); } }
+.total { background: var(--brand); color: #fff; border-radius: 16px; padding: 14px; margin: 12px 0; display: flex; flex-direction: column; gap: 6px; }
+.total > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14px; }
+.total > div > span:last-child { text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.total .big { font-size: 18px; font-weight: 800; border-top: 1px solid rgba(255, 255, 255, 0.25); padding-top: 8px; margin-top: 2px; }
+.total-vazio { margin: 0; font-size: 14px; }
+.atalho-calc { margin-bottom: 12px; text-decoration: none; }

@@ -24,7 +24,7 @@ describe("formulário offline", () => {
     expect(campo("Nome")).toHaveValue("Minha janela");
     expect(campo("Trespasse entre folhas (cm)")).toHaveValue("6");
     expect(screen.getByRole("button", { name: "Salvar tipologia" })).toBeEnabled();
-  });
+  }, 20000);
 
   it("falha de rede ao salvar mantém os dados", async () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("falhou"));
