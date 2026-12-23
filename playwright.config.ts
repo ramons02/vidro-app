@@ -1,0 +1,20 @@
+import { defineConfig } from "@playwright/test";
+
+const porta = 3217;
+
+export default defineConfig({
+  testDir: "./e2e",
+  timeout: 30_000,
+  reporter: "list",
+  use: {
+    baseURL: `http://localhost:${porta}`,
+    // Usa o Edge instalado; em CI sem Edge, defina PW_CANAL=chromium.
+    channel: process.env.PW_CANAL ?? "msedge",
+  },
+  webServer: {
+    command: `npm run start -- -p ${porta}`,
+    url: `http://localhost:${porta}`,
+    reuseExistingServer: false,
+    timeout: 60_000,
+  },
+});
