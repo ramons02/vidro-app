@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 
-const porta = 3217;
+const porta = Number(process.env.PW_PORTA ?? 3217);
 
 export default defineConfig({
   testDir: "./e2e",
