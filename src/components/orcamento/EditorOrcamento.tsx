@@ -389,6 +389,9 @@ export default function EditorOrcamento({ referencia }: { referencia: string }) 
         </div>
       )}
 
+      <Link href={`/sistema/orcamentos/${orc.idLocal}/proposta`} className="btn ghost block">
+        Ver proposta
+      </Link>
       <CamposOrcamento
         dados={dados}
         erros={errosCampos}

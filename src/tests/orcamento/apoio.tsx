@@ -3,7 +3,7 @@ import type { Cliente } from "@/lib/clientes/api";
 import type { Material } from "@/lib/materiais/api";
 import type { LinhaAluminio } from "@/lib/linhas/tipos";
 import type { Tipologia } from "@/lib/tipologias/tipos";
-import type { ItemDTO, OrcamentoDTO } from "@/lib/orcamentos/tipos";
+import type { ItemDTO, OrcamentoDTO, StatusOrcamento } from "@/lib/orcamentos/tipos";
 
 export function cli(id: number, nome: string, extra: Partial<Cliente> = {}): Cliente {
   return { id, nome, telefone: null, email: null, endereco: null, cidade: null, ativo: true, idLocal: null, ...extra };
@@ -107,11 +107,15 @@ export function dto(extra: Partial<OrcamentoDTO> = {}, itens: Partial<ItemDTO>[]
   };
 }
 
-type Rota = { metodo: string; caminho: RegExp; responder: (corpo: unknown, url: string) => { status: number; corpo: unknown } };
+type Rota = {
+  metodo: string;
+  caminho: RegExp;
+  responder: (corpo: unknown, url: string) => { status: number; corpo: unknown; bruto?: BodyInit; tipo?: string };
+};
 
 /** API falsa por mock de rede: materiais, clientes e orçamentos. Guarda os pedidos de orçamento recebidos. */
 export function servidorFalso(opcoes: { clientes?: Cliente[]; materiais?: Material[]; linhas?: LinhaAluminio[]; tipologias?: Tipologia[]; rotas?: Rota[] } = {}) {
-  const pedidos: { metodo: string; caminho: string; corpo: unknown }[] = [];
+  const pedidos: { metodo: string; caminho: string; corpo: unknown; cabecalhos?: HeadersInit }[] = [];
   const clientes = opcoes.clientes ?? CLIENTES;
   const materiais = opcoes.materiais ?? MATERIAIS;
   const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (entrada, init) => {
@@ -124,10 +128,11 @@ export function servidorFalso(opcoes: { clientes?: Cliente[]; materiais?: Materi
     if (url.pathname === "/api/tipologias") return ok(opcoes.tipologias ?? TIPOLOGIAS);
     if (url.pathname === "/api/cores-aluminio") return ok(CORES);
     const corpo = init?.body ? JSON.parse(String(init.body)) : undefined;
-    pedidos.push({ metodo, caminho: url.pathname, corpo });
+    pedidos.push({ metodo, caminho: url.pathname, corpo, cabecalhos: init?.headers });
     const rota = (opcoes.rotas ?? []).find((r) => r.metodo === metodo && r.caminho.test(url.pathname));
     if (!rota) return new Response(JSON.stringify({ sucesso: false, mensagem: "sem rota", erros: [] }), { status: 404 });
     const r = rota.responder(corpo, url.pathname);
+    if (r.bruto !== undefined) return new Response(r.bruto, { status: r.status, headers: { "Content-Type": r.tipo ?? "application/pdf" } });
     const envelope = r.corpo as { mensagem?: string; dados?: unknown; erros?: unknown[] };
     return new Response(
       JSON.stringify({ sucesso: r.status < 400, mensagem: envelope.mensagem ?? "", dados: envelope.dados ?? null, erros: envelope.erros ?? [] }),
@@ -150,3 +155,47 @@ export function semearParametros() {
   window.localStorage.setItem("vidro-offline:linhas", JSON.stringify(LINHAS));
   window.localStorage.setItem("vidro-offline:cores", JSON.stringify({ cores: CORES, atualizadoEm: "2026-12-23T10:00:00.000Z" }));
 }
+
+export type PropostaApi = {
+  numeroFormatado: string;
+  status: StatusOrcamento;
+  emitidaEm: string;
+  validade: { dias: number; validoAte: string | null; texto: string };
+  cliente: { nome: string };
+  descricao: string;
+  itens: { posicao: number; descricao: string; detalhe: string; valor: string }[];
+  valorItens: string;
+  instalacao: { percentual: string; valor: string };
+  valorTotal: string;
+  assinatura: null;
+};
+
+/** Proposta do exemplo da spec: vidro R$ 866,40 e esquadria R$ 1.668,96, instalação de 15%. */
+export function propostaApi(extra: Partial<PropostaApi> = {}): PropostaApi {
+  return {
+    numeroFormatado: "#0148",
+    status: "RASCUNHO",
+    emitidaEm: "2026-12-23",
+    validade: { dias: 15, validoAte: null, texto: "válida por 15 dias a partir do envio" },
+    cliente: { nome: "Maria Fernandes" },
+    descricao: "Box de banheiro",
+    itens: [
+      { posicao: 1, descricao: "Vidro Temperado incolor 8mm", detalhe: "120,0 x 190,0 cm, 1 un", valor: "866.40" },
+      { posicao: 2, descricao: "Janela 4 folhas, Suprema 25, Branco", detalhe: "Vão 200,0 x 120,0 cm, vidro Temperado incolor 8mm", valor: "1668.96" },
+    ],
+    valorItens: "2535.36",
+    instalacao: { percentual: "15.00", valor: "380.30" },
+    valorTotal: "2915.66",
+    assinatura: null,
+    ...extra,
+  };
+}
+
+export const ENVIO = {
+  status: "ENVIADO",
+  enviadoEm: "2026-12-23T10:15:00-03:00",
+  validoAte: "2027-01-07",
+  linkPublico: "https://app.exemplo.com.br/api/publico/propostas/TOKEN",
+  mensagem: "Olá, Maria! Segue a proposta #0148 da Arte Vidros, no valor de R$ 2.915,66, válida até 07/01/2027: https://app.exemplo.com.br/api/publico/propostas/TOKEN",
+  urlWhatsapp: "https://wa.me/5531988221010?text=Ol%C3%A1%2C%20Maria",
+};
