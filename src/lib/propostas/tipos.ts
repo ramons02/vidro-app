@@ -82,7 +82,7 @@ export const MSG_PROPOSTA = {
   assinaturaSincronizar: "Sincronize o orçamento antes de assinar.",
   assinaturaFalha: "Não foi possível registrar a assinatura. Tente novamente.",
   jaAssinada: "Proposta já assinada.",
-  aprovarSemConexao: "Aprovar exige conexão.",
+  decidirSemConexao: "Aprovar ou recusar exige conexão.",
   assinaturaTexto: "Ao assinar, o cliente confirma que leu e concorda com esta proposta.",
   recusado: "Orçamento recusado: só visualização e PDF.",
 } as const;

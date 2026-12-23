@@ -1,6 +1,8 @@
 import { executarRecurso, type Resultado } from "@/lib/recurso";
 import { MSG_ORC } from "./entrada";
-import type { OrcamentoDTO } from "./tipos";
+import type { OrcamentoDTO, PaginaResumos, ResumoOrcamento, StatusOrcamento } from "./tipos";
+
+export const TAMANHO_PAGINA = 20;
 
 export type { Resultado };
 
@@ -47,4 +49,29 @@ export function salvarOrcamento(id: number, p: PedidoOrcamento) {
 
 export function buscarOrcamento(id: number) {
   return chamar<OrcamentoDTO>(`/${id}`);
+}
+
+export type FiltroStatus = "TODOS" | StatusOrcamento;
+
+export type ConsultaLista = { status: FiltroStatus; busca: string; pagina: number; tamanho?: number };
+
+/** Lista paginada (HU-15). Sem `status` quando o filtro é Todos; `busca` só vai quando há texto. */
+export function listarOrcamentos(c: ConsultaLista) {
+  const q = new URLSearchParams();
+  if (c.status !== "TODOS") q.set("status", c.status);
+  const busca = c.busca.trim();
+  if (busca) q.set("busca", busca);
+  q.set("pagina", String(c.pagina));
+  q.set("tamanho", String(c.tamanho ?? TAMANHO_PAGINA));
+  return chamar<PaginaResumos>(`?${q.toString()}`);
+}
+
+/** Marca o orçamento Enviado como Aprovado; repetir devolve sucesso sem mudar nada. */
+export function aprovarOrcamento(id: number) {
+  return chamar<ResumoOrcamento>(`/${id}/aprovar`, { method: "POST" });
+}
+
+/** Marca o orçamento Enviado como Recusado; assinado não pode ser recusado (409). */
+export function recusarOrcamento(id: number) {
+  return chamar<ResumoOrcamento>(`/${id}/recusar`, { method: "POST" });
 }

@@ -66,6 +66,7 @@ describe("Estados do campo e atalho de aprovação (CA-5, FR-005, FR-007)", () =
     });
     render(<Proposta referencia={o.idLocal} />);
     await userEvent.click(await screen.findByRole("button", { name: "Marcar como Aprovado" }));
+    await userEvent.click(screen.getByRole("button", { name: "Confirmar" }));
     expect(await screen.findByText("Aprovado")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Marcar como Aprovado" })).not.toBeInTheDocument();
     expect(spy.mock.calls.some((c) => String(c[0]).endsWith("/aprovar"))).toBe(true);

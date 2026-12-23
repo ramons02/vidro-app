@@ -110,3 +110,23 @@ export type OrcamentoLocal = {
   /** Última resposta do servidor: seus valores prevalecem enquanto não houver alteração local. */
   servidor?: OrcamentoDTO;
 };
+
+/** Linha da lista de orçamentos devolvida pela API (HU-15). O valor é texto com ponto. */
+export type ResumoOrcamento = {
+  id: number | null;
+  idLocal: string;
+  numero: number | null;
+  numeroFormatado: string | null;
+  clienteNome: string;
+  descricao: string;
+  valorTotal: string | null;
+  status: StatusOrcamento;
+  enviadoEm: string | null;
+  decididoEm: string | null;
+  assinado: boolean;
+  atualizadoEm: string;
+  /** Verdadeiro só nos rascunhos criados offline que ainda não chegaram ao servidor. */
+  local?: boolean;
+};
+
+export type PaginaResumos = { itens: ResumoOrcamento[]; pagina: number; tamanho: number; total: number };
