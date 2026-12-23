@@ -28,6 +28,11 @@ export const MSG = {
   semConexao: "Sem conexão. Conecte-se para entrar.",
   sessao: "Sessão expirada. Entre novamente.",
   erroTroca: "Não foi possível salvar a senha agora. Tente novamente.",
+  semConexaoRecuperar: "Sem conexão. Conecte-se para recuperar a senha.",
+  erroRecuperar: "Não foi possível concluir agora. Tente novamente.",
+  linkInvalido: "Este link não é mais válido. Peça um novo link.",
+  recuperacaoPedida: "Se o e-mail estiver cadastrado, você receberá o link em instantes.",
+  senhaRedefinida: "Senha alterada com sucesso. Entre com a nova senha.",
   semConexaoTroca: "Sem conexão. Conecte-se para salvar a senha.",
   erro: "Não foi possível entrar agora. Tente novamente.",
 } as const;
@@ -187,5 +192,73 @@ export async function trocarSenha(
     return { ok: false, tipo: "erro", mensagem: MSG.erroTroca };
   } catch {
     return { ok: false, tipo: "rede", mensagem: MSG.semConexaoTroca };
+  }
+}
+
+export type ResultadoPedido =
+  | { ok: true; mensagem: string }
+  | { ok: false; tipo: "email" | "rede" | "erro"; mensagem: string };
+
+/** Pede o link de recuperação. Para qualquer e-mail válido a API responde sempre a mesma mensagem. */
+export async function recuperarSenha(email: string): Promise<ResultadoPedido> {
+  try {
+    const { status } = await chamar<null>("recuperar-senha", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    });
+    if (status === 200) return { ok: true, mensagem: MSG.recuperacaoPedida };
+    if (status === 400) return { ok: false, tipo: "email", mensagem: MSG.email };
+    return { ok: false, tipo: "erro", mensagem: MSG.erroRecuperar };
+  } catch {
+    return { ok: false, tipo: "rede", mensagem: MSG.semConexaoRecuperar };
+  }
+}
+
+export type ResultadoLink =
+  | { ok: true }
+  | { ok: false; tipo: "invalido" | "rede" | "erro"; mensagem: string };
+
+export async function validarLink(token: string): Promise<ResultadoLink> {
+  try {
+    const { status } = await chamar<{ valido: boolean }>("redefinir-senha/validar", {
+      method: "POST",
+      body: JSON.stringify({ token }),
+    });
+    if (status === 200) return { ok: true };
+    if (status === 410) return { ok: false, tipo: "invalido", mensagem: MSG.linkInvalido };
+    return { ok: false, tipo: "erro", mensagem: MSG.erroRecuperar };
+  } catch {
+    return { ok: false, tipo: "rede", mensagem: MSG.semConexaoRecuperar };
+  }
+}
+
+export type ResultadoRedefinicao =
+  | { ok: true; mensagem: string }
+  | { ok: false; tipo: "validacao"; mensagem: string; erros: ErroCampo[] }
+  | { ok: false; tipo: "invalido" | "rede" | "erro"; mensagem: string };
+
+export async function redefinirSenha(
+  token: string,
+  senhaNova: string,
+  confirmacao: string,
+): Promise<ResultadoRedefinicao> {
+  try {
+    const { status, corpo } = await chamar<null>("redefinir-senha", {
+      method: "POST",
+      body: JSON.stringify({ token, senhaNova, confirmacao }),
+    });
+    if (status === 200) return { ok: true, mensagem: MSG.senhaRedefinida };
+    if (status === 400) {
+      return {
+        ok: false,
+        tipo: "validacao",
+        mensagem: corpo.mensagem || "Corrija os campos indicados.",
+        erros: corpo.erros ?? [],
+      };
+    }
+    if (status === 410) return { ok: false, tipo: "invalido", mensagem: MSG.linkInvalido };
+    return { ok: false, tipo: "erro", mensagem: MSG.erroRecuperar };
+  } catch {
+    return { ok: false, tipo: "rede", mensagem: MSG.semConexaoRecuperar };
   }
 }

@@ -129,7 +129,7 @@ describe("Login", () => {
 
   it("tem Esqueci minha senha, Manter conectado e Voltar ao site", () => {
     render(<Login />);
-    expect(screen.getByRole("button", { name: "Esqueci minha senha" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Esqueci minha senha" })).toBeInTheDocument();
     expect(screen.getByLabelText("Manter conectado")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Voltar ao site/ })).toHaveAttribute("href", "/");
   });

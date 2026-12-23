@@ -7,6 +7,8 @@ import { iniciar, useSessao } from "@/lib/auth/sessao";
 
 export const ROTA_INICIO = "/sistema";
 export const ROTA_TROCA_SENHA = "/sistema/trocar-senha";
+/** Telas públicas da recuperação de senha: abrem sem sessão e sem a casca do sistema. */
+export const ROTAS_PUBLICAS = ["/sistema/recuperar-senha", "/sistema/redefinir-senha"];
 
 /** Guarda de rota de /sistema: sem sessão mostra o login; com senha provisória só deixa a troca de senha. */
 export default function SessaoGuarda({ children }: { children: React.ReactNode }) {
@@ -20,12 +22,15 @@ export default function SessaoGuarda({ children }: { children: React.ReactNode }
 
   const provisoria = situacao === "autenticado" && !!perfil?.senhaProvisoria;
   const naTroca = caminho === ROTA_TROCA_SENHA;
+  const publica = ROTAS_PUBLICAS.includes(caminho);
 
   useEffect(() => {
-    if (situacao !== "autenticado") return;
+    if (situacao !== "autenticado" || publica) return;
     if (provisoria && !naTroca) router.replace(ROTA_TROCA_SENHA);
     if (!provisoria && naTroca) router.replace(ROTA_INICIO);
-  }, [situacao, provisoria, naTroca, router]);
+  }, [situacao, provisoria, naTroca, publica, router]);
+
+  if (publica) return <div className="app">{children}</div>;
 
   if (situacao === "verificando") {
     return (

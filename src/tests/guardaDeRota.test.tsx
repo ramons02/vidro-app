@@ -83,4 +83,19 @@ describe("guarda de rota de /sistema", () => {
     expect(screen.getByText("início")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Senha alterada com sucesso");
   });
+
+  it("telas de recuperação de senha abrem sem sessão, sem passar pelo login", () => {
+    for (const rota of ["/sistema/recuperar-senha", "/sistema/redefinir-senha"]) {
+      mocks.caminho = rota;
+      sessao.reiniciarParaTeste();
+      const { unmount } = render(
+        <SessaoGuarda>
+          <p>tela pública</p>
+        </SessaoGuarda>,
+      );
+      expect(screen.getByText("tela pública")).toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: "Entrar" })).not.toBeInTheDocument();
+      unmount();
+    }
+  });
 });
