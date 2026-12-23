@@ -7,6 +7,7 @@ import { abasRelatorio } from "@/lib/orcamentos/relatorio/abas";
 import { servidorFalso } from "./apoio";
 import { semearSincronizado } from "../proposta/apoio";
 import { ROTA_PROPOSTA } from "../proposta/apoioAssinatura";
+import { projeto } from "../projetoTempera/apoio";
 
 vi.mock("next/link", () => ({
   default: ({ href, children, ...r }: { href: string; children: React.ReactNode }) => (
@@ -20,9 +21,9 @@ beforeEach(() => vi.spyOn(sessao, "obterToken").mockReturnValue("jwt"));
 afterEach(() => vi.restoreAllMocks());
 
 describe("Relatório do orçamento aprovado (FR-007, CA-6)", () => {
-  it("o registro tem as quatro abas, só a Proposta entregue", () => {
-    expect(abasRelatorio.map((a) => a.rotulo)).toEqual(["Proposta", "Projeto para têmpera", "Plano de corte", "Guia instalador/cliente"]);
-    expect(abasRelatorio.filter((a) => a.disponivel).map((a) => a.rotulo)).toEqual(["Proposta"]);
+  it("o registro tem as quatro abas, a Proposta e o Projeto p/ têmpera entregues", () => {
+    expect(abasRelatorio.map((a) => a.rotulo)).toEqual(["Proposta", "Projeto p/ têmpera", "Plano de corte", "Guia instalador/cliente"]);
+    expect(abasRelatorio.filter((a) => a.disponivel).map((a) => a.rotulo)).toEqual(["Proposta", "Projeto p/ têmpera"]);
   });
 
   it("mostra quatro abas e a Proposta com a folha na aba inicial", async () => {
@@ -34,11 +35,11 @@ describe("Relatório do orçamento aprovado (FR-007, CA-6)", () => {
     expect(await screen.findByText("Box de banheiro")).toBeInTheDocument();
   });
 
-  it("as abas das HUs 16, 17 e 18 mostram Disponível em breve.", async () => {
+  it("as abas das HUs 17 e 18 mostram Disponível em breve.", async () => {
     const o = semearSincronizado("APROVADO");
     servidorFalso({ rotas: [ROTA_PROPOSTA("APROVADO")] });
     render(<Relatorio referencia={o.idLocal} />);
-    for (const nome of ["Projeto para têmpera", "Plano de corte", "Guia instalador/cliente"]) {
+    for (const nome of ["Plano de corte", "Guia instalador/cliente"]) {
       await userEvent.click(await screen.findByRole("tab", { name: nome }));
       expect(screen.getByRole("tab", { name: nome })).toHaveAttribute("aria-selected", "true");
       expect(screen.getByText("Disponível em breve.")).toBeInTheDocument();
@@ -46,5 +47,19 @@ describe("Relatório do orçamento aprovado (FR-007, CA-6)", () => {
     }
     await userEvent.click(screen.getByRole("tab", { name: "Proposta" }));
     expect(await screen.findByText("Box de banheiro")).toBeInTheDocument();
+  });
+
+  it("a aba Projeto p/ têmpera mostra a tela real da HU-16, não o aviso", async () => {
+    const o = semearSincronizado("APROVADO");
+    servidorFalso({
+      rotas: [
+        ROTA_PROPOSTA("APROVADO"),
+        { metodo: "GET", caminho: /projeto-tempera\/41$/, responder: () => ({ status: 200, corpo: { dados: projeto() } }) },
+      ],
+    });
+    render(<Relatorio referencia={o.idLocal} />);
+    await userEvent.click(await screen.findByRole("tab", { name: "Projeto p/ têmpera" }));
+    expect(await screen.findByText("Projeto para têmpera #0148")).toBeInTheDocument();
+    expect(screen.queryByText("Disponível em breve.")).not.toBeInTheDocument();
   });
 });
