@@ -59,7 +59,7 @@ export default function Clientes() {
   useEffect(() => {
     const copia = lerCopiaClientes();
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (copia && !navigator.onLine) setLista(ordenarPorNome(copia.clientes));
+    if (copia) setLista(ordenarPorNome(copia.clientes));
   }, [versaoLocal]);
 
   // O Next mantém a tela anterior oculta ao navegar: dados pessoais abertos não podem sobrar nela.

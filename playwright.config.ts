@@ -10,6 +10,8 @@ export default defineConfig({
     baseURL: `http://localhost:${porta}`,
     // Usa o Edge instalado; em CI sem Edge, defina PW_CANAL=chromium.
     channel: process.env.PW_CANAL ?? "msedge",
+    // O service worker só roda nos testes offline, que o ligam; nos demais o comportamento segue como antes.
+    serviceWorkers: "block",
   },
   webServer: {
     command: `npm run start -- -p ${porta}`,
