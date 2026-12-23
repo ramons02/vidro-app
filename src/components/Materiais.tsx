@@ -19,6 +19,7 @@ import {
 import { textoDaFalha } from "@/lib/recurso";
 import { useOnline } from "@/lib/useOnline";
 import Fornecedores from "./fornecedores/Fornecedores";
+import ExigeConexao from "./offline/ExigeConexao";
 import MaterialForm from "./MaterialForm";
 
 type Painel = { tipo: "novo" } | { tipo: "detalhe" | "editar"; id: number } | null;
@@ -196,7 +197,7 @@ export default function Materiais() {
           Fornecedores
         </button>
       </div>
-      {secao === "materiais" ? <SecaoMateriais /> : <Fornecedores />}
+      {secao === "materiais" ? <SecaoMateriais /> : <ExigeConexao><Fornecedores /></ExigeConexao>}
     </>
   );
 }

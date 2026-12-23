@@ -81,7 +81,7 @@ describe("guarda de rota de /sistema", () => {
     );
     act(() => sessao.concluirTrocaSenha(dto(false)));
     expect(screen.getByText("início")).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("Senha alterada com sucesso");
+    expect(screen.getByText("Senha alterada com sucesso")).toHaveAttribute("role", "status");
   });
 
   it("telas de recuperação de senha abrem sem sessão, sem passar pelo login", () => {

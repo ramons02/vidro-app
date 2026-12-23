@@ -387,3 +387,9 @@ a.btn.block { margin-bottom: 12px; }
 .aviso-sync { background: #e0f4fa; color: #0b7894; }
 .aviso-ok { background: #dff5e8; color: #0b6b3a; }
 .marca-pendente { white-space: normal; overflow-wrap: anywhere; }
+.avisos-conflito { margin: 12px 16px 0; display: flex; flex-direction: column; gap: 8px; }
+.aviso-conflito { margin: 0; overflow-wrap: anywhere; }
+.aviso-conflito p { margin: 0 0 8px; }
+.aviso-conflito .acoes-linha { display: flex; flex-wrap: wrap; gap: 8px; }
+.aviso-conflito .btn { min-height: 44px; }
+.conflito-versao { background: #fff; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; overflow-wrap: anywhere; }

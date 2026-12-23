@@ -1,6 +1,8 @@
 import { criarOrcamento, salvarOrcamento, type Resultado } from "./api";
 import { MSG_ORC } from "./entrada";
-import { descartarOperacoesDe } from "@/lib/offline/rascunhos";
+import { encerrarEnvioDireto, iniciarEnvioDireto } from "@/lib/offline/emEnvio";
+import { descartarOperacoesDe, registrarAlteracao } from "@/lib/offline/rascunhos";
+import { resultadoDe, sincronizarAgora } from "@/lib/offline/sincronizacao";
 import { clienteEhPendente, pedidoDe } from "./pedido";
 import { gravarRascunho, lerRascunho } from "./local";
 import type { OrcamentoDTO, OrcamentoLocal } from "./tipos";
@@ -15,6 +17,8 @@ export type ResultadoSincronia =
   | { estado: "incompleto" }
   | { estado: "falha"; mensagem: string }
   | { estado: "somenteLeitura"; mensagem: string }
+  /** A edição perdeu o conflito: a cópia do aparelho ficou guardada e o orçamento voltou ao estado do servidor (FR-013, FR-014). */
+  | { estado: "descartada" }
   | { estado: "sessao" }
   | { estado: "inexistente" };
 
@@ -42,11 +46,6 @@ function aplicarResposta(enviado: OrcamentoLocal, dtoSrv: OrcamentoDTO): Orcamen
   };
 }
 
-/** Rascunho que está sendo enviado agora pelo salvamento online: a fila espera ele terminar. */
-export function emEnvioDireto(idLocal: string): boolean {
-  return emVoo.has(idLocal);
-}
-
 const emVoo = new Map<string, { promessa: Promise<ResultadoSincronia>; alteracao: string }>();
 
 /**
@@ -63,7 +62,11 @@ export async function sincronizar(idLocal: string): Promise<ResultadoSincronia> 
     await andamento.promessa;
     return sincronizar(idLocal);
   }
-  const promessa = enviar(atual).finally(() => emVoo.delete(idLocal));
+  iniciarEnvioDireto(idLocal);
+  const promessa = enviar(atual).finally(() => {
+    emVoo.delete(idLocal);
+    encerrarEnvioDireto(idLocal);
+  });
   emVoo.set(idLocal, { promessa, alteracao: atual.ultimaAlteracao });
   return promessa;
 }
@@ -76,36 +79,39 @@ async function enviar(o: OrcamentoLocal): Promise<ResultadoSincronia> {
   // Cliente cadastrado sem conexão: o rascunho só vai pela fila, depois do cliente (HU-22, FR-026).
   if (clienteEhPendente(o)) return { estado: "pendente" };
 
-  let conflito = false;
-  let r: Resultado<OrcamentoDTO>;
-  let versao = o.versao;
-  for (let tentativa = 0; ; tentativa++) {
-    r =
-      o.idServidor === undefined
-        ? await criarOrcamento(pedido)
-        : await salvarOrcamento(o.idServidor, { ...pedido, versao });
-    if (!(!r.ok && r.tipo === "conflito" && tentativa === 0)) break;
-    const srv = r.dados as OrcamentoDTO | undefined;
-    if (!srv || srv.status !== "RASCUNHO") break;
-    // Vale a última alteração: reenvia o que está no aparelho sobre a versão atual do servidor.
-    conflito = true;
-    versao = srv.versao;
-  }
+  const r: Resultado<OrcamentoDTO> =
+    o.idServidor === undefined ? await criarOrcamento(pedido) : await salvarOrcamento(o.idServidor, { ...pedido, versao: o.versao });
 
   if (r.ok) {
     if (!r.dados) return { estado: "pendente" };
     const aplicado = aplicarResposta(o, r.dados);
     gravarRascunho(aplicado);
     if (aplicado.sincronizado) descartarOperacoesDe(o.idLocal);
-    return { estado: "sincronizado", ...(conflito ? { conflito: true } : {}) };
+    return { estado: "sincronizado" };
   }
   if (r.tipo === "sessao") return { estado: "sessao" };
   if (r.tipo === "rede" || r.tipo === "erro") return { estado: "pendente" };
   if (r.tipo === "conflito") {
     const srv = r.dados as OrcamentoDTO | undefined;
+    // Versão desatualizada de um rascunho: a edição segue pela fila e a mesma regra de conflito vale online e offline (FR-025).
+    if (srv && srv.status === "RASCUNHO" && o.idServidor !== undefined) return reenviarPelaFila(o.idLocal);
     const atual = lerRascunho(o.idLocal) ?? o;
     gravarRascunho({ ...atual, status: srv?.status ?? "ENVIADO", ...(srv ? { servidor: srv, versao: srv.versao } : {}) });
     return { estado: "somenteLeitura", mensagem: r.mensagem || MSG_ORC.somenteLeitura };
   }
   return { estado: "falha", mensagem: r.mensagem };
+}
+
+/** O servidor respondeu 409 por versão desatualizada: a edição vai pela fila e o servidor decide pelo horário (FR-025). */
+async function reenviarPelaFila(idLocal: string): Promise<ResultadoSincronia> {
+  const atual = lerRascunho(idLocal);
+  if (!atual) return { estado: "inexistente" };
+  registrarAlteracao(atual);
+  const ciclo = await sincronizarAgora({ incluir: idLocal });
+  if (ciclo === "sessao") return { estado: "sessao" };
+  const res = resultadoDe(idLocal);
+  if (!res) return { estado: "pendente" };
+  if (res.resultado === "DESCARTADA_POR_CONFLITO") return { estado: "descartada" };
+  if (res.resultado === "REJEITADA") return { estado: "somenteLeitura", mensagem: res.mensagem || MSG_ORC.somenteLeitura };
+  return { estado: "sincronizado", conflito: true };
 }

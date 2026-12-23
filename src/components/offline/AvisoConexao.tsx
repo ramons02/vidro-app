@@ -5,6 +5,7 @@ import { iniciarConectividade, useEstadoConexao } from "@/lib/offline/conectivid
 
 export const MSG_SEM_CONEXAO = "Sem conexão";
 export const MSG_SINCRONIZANDO = "Sincronizando...";
+export const MSG_PREPARANDO = "Preparando dados offline";
 export const MSG_TUDO_SINCRONIZADO = "Tudo sincronizado.";
 
 /**
@@ -23,6 +24,11 @@ export default function AvisoConexao() {
       {semConexao && (
         <div className="aviso aviso-conexao" role="status" data-estado="sem-conexao">
           {MSG_SEM_CONEXAO}
+        </div>
+      )}
+      {!semConexao && andamento === "preparando" && (
+        <div className="aviso aviso-conexao aviso-sync" role="status" data-estado="preparando">
+          {MSG_PREPARANDO}
         </div>
       )}
       {!semConexao && andamento === "sincronizando" && (

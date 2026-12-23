@@ -8,7 +8,7 @@ export const TEMPO_LIMITE_MS = 15_000;
 /** Arquivo estático servido pelo próprio app e sempre buscado na rede, só para saber se há tráfego. */
 export const CAMINHO_SONDA = "/sonda.txt";
 
-export type AndamentoSincronizacao = "ocioso" | "sincronizando" | "concluido";
+export type AndamentoSincronizacao = "ocioso" | "preparando" | "sincronizando" | "concluido";
 
 export type EstadoConexao = {
   /** Eventos do navegador. */
@@ -34,9 +34,10 @@ function definir(p: Partial<EstadoConexao>) {
 
 /** Começa a acompanhar os eventos de rede. Idempotente. */
 export function iniciarConectividade() {
-  if (iniciada || typeof window === "undefined") return;
-  iniciada = true;
+  if (typeof window === "undefined") return;
   definir({ navegadorOnline: navigator.onLine });
+  if (iniciada) return;
+  iniciada = true;
   window.addEventListener("online", () => definir({ navegadorOnline: true }));
   window.addEventListener("offline", () => definir({ navegadorOnline: false }));
 }

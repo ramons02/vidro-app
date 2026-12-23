@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { limparBaseLocal } from "@/lib/offline/db";
 import { renovar, sair as sairNaApi, type LoginDTO, type Usuario } from "./api";
 
 export type Perfil = Usuario & { senhaProvisoria: boolean };
@@ -205,6 +206,8 @@ export async function sair(): Promise<{ adiada: boolean }> {
   }
   if (adiada) armazenamento()?.setItem(CHAVE_SAIDA_PENDENTE, "1");
   encerrarLocal();
+  // Ao sair, a base local (clientes, rascunhos, fila e avisos) é esvaziada (HU-22, FR-017).
+  await limparBaseLocal();
   definir({
     situacao: "anonimo",
     perfil: null,
