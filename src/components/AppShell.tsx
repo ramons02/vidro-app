@@ -23,12 +23,14 @@ function iniciais(nome: string): string {
 
 const ABAS: { href: string; rotulo: string; icone: NomeIcone }[] = [
   { href: "/sistema", rotulo: "Início", icone: "home" },
+  { href: "/sistema/calculadora", rotulo: "Calc.", icone: "calc" },
   { href: "/sistema/mais", rotulo: "Mais", icone: "grid" },
 ];
 
 const TITULOS: Record<string, string> = {
   "/sistema": "Início",
   "/sistema/mais": "Mais",
+  "/sistema/calculadora": "Calculadora",
   "/sistema/clientes": "Clientes",
   "/sistema/materiais": "Materiais",
   "/sistema/linhas-aluminio": "Linhas de alumínio",
@@ -39,7 +41,8 @@ const TITULOS: Record<string, string> = {
 
 /** Aba ativa: as telas abertas pelo Mais mantêm o Mais marcado. */
 function abaAtiva(caminho: string): string {
-  return caminho === "/sistema" ? "/sistema" : "/sistema/mais";
+  if (caminho === "/sistema" || caminho === "/sistema/calculadora") return caminho;
+  return "/sistema/mais";
 }
 
 function Navegacao({ id, caminho }: { id: string; caminho: string }) {
