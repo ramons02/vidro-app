@@ -29,6 +29,7 @@ const ABAS: { href: string; rotulo: string; icone: NomeIcone }[] = [
 const TITULOS: Record<string, string> = {
   "/sistema": "Início",
   "/sistema/mais": "Mais",
+  "/sistema/clientes": "Clientes",
   "/sistema/usuarios": "Usuários",
 };
 
