@@ -48,6 +48,7 @@ for (const largura of [320, 390, 820]) {
       await expect(area).toBeVisible();
       await conferirSemRolagemHorizontal(page);
 
+      await area.scrollIntoViewIfNeeded();
       const caixa = (await area.boundingBox())!;
       await page.mouse.move(caixa.x + caixa.width * 0.5, caixa.y + caixa.height * 0.5);
       await page.mouse.down();

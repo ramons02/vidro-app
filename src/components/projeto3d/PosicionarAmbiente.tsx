@@ -1,7 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MSG } from "@/lib/auth/api";
 import { expirarSessao } from "@/lib/auth/sessao";
 import { buscarOrcamento } from "@/lib/orcamentos/api";
@@ -12,12 +12,14 @@ import { GIRO_MAX, LARGURA_MIN, limitarPosicao, POSICAO_PADRAO, ROTACAO_MAX } fr
 import { conferirArquivo, conferirReduzida, MSG_FOTO, reduzirFoto } from "@/lib/projeto3d/foto";
 import { MSG_3D, numero, type FotoAmbiente, type ItemProjeto3d, type Posicao } from "@/lib/projeto3d/tipos";
 import { temWebgl } from "@/lib/projeto3d/webgl";
+import { listarTipologias } from "@/lib/tipologias/api";
+import MaqueteSistema, { type ItemDaMaquete } from "./MaqueteSistema";
 import { useOnline } from "@/lib/useOnline";
 import "./projeto3d.css";
 
 const Cena3d = dynamic(() => import("./Cena3d"), { ssr: false, loading: () => <div className="cena3d" aria-busy="true" /> });
 
-function paraItem(i: ItemDTO): ItemProjeto3d {
+function paraItem(i: ItemDTO, tipologias?: Map<number, { modelo: string; categoria: string }>): ItemProjeto3d {
   const e = i.esquadria;
   return {
     tipo: e ? "ESQUADRIA" : "VIDRO",
@@ -28,8 +30,12 @@ function paraItem(i: ItemDTO): ItemProjeto3d {
     larguraCm: numero(i.larguraCm),
     alturaCm: numero(i.alturaCm),
     quantidade: i.quantidade,
+    modelo: e ? (tipologias?.get(e.tipologiaId)?.modelo ?? null) : null,
+    categoria: e ? (tipologias?.get(e.tipologiaId)?.categoria ?? null) : null,
   };
 }
+
+const cortesDe = (i: ItemDTO) => (i.esquadria?.cortes?.length ? i.esquadria.cortes.map((c) => ({ peca: c.peca, perfil: c.perfil, quantidade: c.quantidade, medidaCm: c.medidaCm })) : null);
 
 type Falha = "sessao" | "";
 
@@ -40,7 +46,8 @@ type Falha = "sessao" | "";
 export default function PosicionarAmbiente({ referencia }: { referencia: string }) {
   const online = useOnline();
   const [id, setId] = useState<number | null | undefined>(undefined);
-  const [itens, setItens] = useState<{ id: number; item: ItemProjeto3d }[]>([]);
+  const [itens, setItens] = useState<{ id: number; item: ItemProjeto3d; cortes: ItemDaMaquete["cortes"]; dto: ItemDTO }[]>([]);
+  const [tipologias, setTipologias] = useState<Map<number, { modelo: string; categoria: string }> | undefined>(undefined);
   const [foto, setFoto] = useState<FotoAmbiente | null>(null);
   const [fotoUrl, setFotoUrl] = useState("");
   const [itemId, setItemId] = useState<number | null>(null);
@@ -79,7 +86,7 @@ export default function PosicionarAmbiente({ referencia }: { referencia: string 
         if ((!o.ok && o.tipo === "sessao") || (!e.ok && e.tipo === "sessao")) return sessao("sessao");
         return setErro(MSG_3D.ambienteFalha);
       }
-      const lista = (o.dados?.itens ?? []).map((i) => ({ id: i.id, item: paraItem(i) }));
+      const lista = (o.dados?.itens ?? []).map((i) => ({ id: i.id, item: paraItem(i), cortes: cortesDe(i), dto: i }));
       setItens(lista);
       setFoto(e.dados.foto);
       const p = e.dados.posicao;
@@ -95,6 +102,17 @@ export default function PosicionarAmbiente({ referencia }: { referencia: string 
       vivo = false;
     };
   }, [id, online, sessao, trocarFoto]);
+
+  useEffect(() => {
+    if (!online) return;
+    let vivo = true;
+    void listarTipologias().then((r) => {
+      if (vivo && r.ok && r.dados) setTipologias(new Map(r.dados.map((t) => [t.id, { modelo: t.modelo, categoria: t.categoria }])));
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [online]);
 
   useEffect(
     () => () => {
@@ -163,7 +181,8 @@ export default function PosicionarAmbiente({ referencia }: { referencia: string 
   }
 
   const ajustar = (campo: keyof Posicao, v: number) => setPos((p) => limitarPosicao({ ...p, [campo]: v }));
-  const escolhido = itens.find((i) => i.id === itemId)?.item ?? null;
+  const itensMaquete = useMemo<ItemDaMaquete[]>(() => itens.map((i) => ({ id: i.id, item: paraItem(i.dto, tipologias), cortes: i.cortes })), [itens, tipologias]);
+  const escolhido = itensMaquete.find((i) => i.id === itemId)?.item ?? null;
   const voltar = (
     <Link href={`/sistema/orcamentos/${referencia}/proposta`} className="btn ghost block">
       Voltar à proposta
@@ -203,6 +222,7 @@ export default function PosicionarAmbiente({ referencia }: { referencia: string 
           {erro}
         </p>
       )}
+      {online && carregado && itensMaquete.length > 0 && <MaqueteSistema itens={itensMaquete} webgl={webgl} onFalha={() => setWebgl(false)} />}
       {online && (
         <div className="p3d-bloco">
           <label htmlFor="foto-local">Foto do local</label>
@@ -224,7 +244,7 @@ export default function PosicionarAmbiente({ referencia }: { referencia: string 
           <div>
             <label htmlFor="item-ambiente">Item</label>
             <select id="item-ambiente" className="f" value={itemId ?? ""} onChange={(e) => setItemId(Number(e.target.value))}>
-              {itens.map((i, n) => (
+              {itensMaquete.map((i, n) => (
                 <option key={i.id} value={i.id}>
                   Item {n + 1} de {itens.length}: {i.item.rotulo}
                 </option>

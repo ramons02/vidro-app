@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { buscarProjetoPublico, urlFotoPublica } from "@/lib/projeto3d/publicoApi";
 import { MSG_3D, type ItemProjeto3d, type ProjetoPublico } from "@/lib/projeto3d/tipos";
 import { temWebgl } from "@/lib/projeto3d/webgl";
+import ListaFerragens from "./ListaFerragens";
 import "./projeto3d.css";
 
 /** A biblioteca 3D só é baixada nesta rota e na tela de posicionamento: o resto do sistema não paga por ela. */
@@ -51,6 +52,7 @@ export default function Projeto3dPublico({ token }: { token: string }) {
   const [indice, setIndice] = useState(0);
   const [reinicio, setReinicio] = useState(0);
   const [noAmbiente, setNoAmbiente] = useState(false);
+  const [explodir, setExplodir] = useState(false);
   const [webgl, setWebgl] = useState(true);
 
   const carregar = useCallback(async () => {
@@ -100,6 +102,7 @@ export default function Projeto3dPublico({ token }: { token: string }) {
       ) : (
         <Cena3d
           item={item}
+          explodir={explodir}
           reinicio={reinicio}
           onFalha={() => setWebgl(false)}
           ambiente={
@@ -128,6 +131,9 @@ export default function Projeto3dPublico({ token }: { token: string }) {
               Reiniciar vista
             </button>
           )}
+          <button type="button" className="p3d-btn" aria-pressed={explodir} onClick={() => setExplodir((v) => !v)}>
+            Afastar as peças
+          </button>
           {amb && (
             <button type="button" className="p3d-btn cheio" onClick={() => setNoAmbiente((v) => !v)}>
               {emAmbiente ? "Ver só a peça" : "Ver no ambiente"}
@@ -136,6 +142,7 @@ export default function Projeto3dPublico({ token }: { token: string }) {
         </div>
       )}
       <Medidas item={item} />
+      <ListaFerragens item={item} />
       <p className="p3d-nota">{MSG_3D.ilustracao}</p>
     </Casca>
   );
