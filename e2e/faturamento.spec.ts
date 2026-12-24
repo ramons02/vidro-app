@@ -7,12 +7,14 @@ const fat = (extra: Record<string, unknown> = {}) => ({
   ano: 2026,
   faturamento: "1250000.00",
   limite: "81000.00",
+  limiteAnual: "81000.00",
+  mesesProporcionais: null,
   percentual: "1543.2",
   restante: "0.00",
   excedente: "1169000.00",
   aviso: "ULTRAPASSADO",
-  semDataConclusao: { quantidade: 3, valor: "15000.50" },
   limiteHerdadoDe: null,
+  vigenciaInicio: "2026-01-01",
   ...extra,
 });
 
@@ -26,6 +28,7 @@ async function simular(page: Page, dados = fat()) {
   await simularInicioVazio(page);
   await page.route("**/api/faturamento**", (rota) => {
     const caminho = new URL(rota.request().url()).pathname;
+    if (caminho.endsWith("/configuracao")) return rota.fulfill(respostaOk("Configuração do MEI.", { dataAbertura: null }));
     if (caminho.endsWith("/vendas-externas")) return rota.fulfill(respostaOk("Vendas externas.", vendas));
     return rota.fulfill(respostaOk("Faturamento do ano.", dados));
   });
@@ -41,7 +44,7 @@ for (const largura of [320, 390, 820]) {
     await page.getByRole("button", { name: "Entrar" }).click();
     await expect(page.getByText("Limite do MEI ultrapassado. Fale com a contadora.")).toBeVisible();
     await expect(page.getByText("R$ 1.250.000,00")).toBeVisible();
-    await expect(page.getByText(/3 obras aprovadas sem data de conclusão/)).toBeVisible();
+    await expect(page.getByText("Limite vigente desde 01/01/2026.")).toBeVisible();
     await conferirSemRolagemHorizontal(page);
     const valor = page.locator(".fat-valor b").first();
     const m = await valor.evaluate((e) => ({ largura: e.scrollWidth, cliente: e.clientWidth }));

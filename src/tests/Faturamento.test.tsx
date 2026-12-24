@@ -19,12 +19,14 @@ const FAT: Dados = {
   ano: 2026,
   faturamento: "1200.50",
   limite: "81000.00",
+  limiteAnual: "81000.00",
+  mesesProporcionais: null,
   percentual: "1.5",
   restante: "79799.50",
   excedente: "0.00",
   aviso: "NENHUM",
-  semDataConclusao: { quantidade: 0, valor: "0.00" },
   limiteHerdadoDe: null,
+  vigenciaInicio: null,
 };
 const VENDAS: VendaExterna[] = [
   { id: 1, data: "2026-07-01", valor: "1200.50", descricao: "Box de banheiro" },
@@ -39,6 +41,7 @@ beforeEach(() => {
   vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(true);
   vi.spyOn(api, "obterFaturamento").mockResolvedValue(ok(FAT));
   vi.spyOn(api, "listarVendas").mockResolvedValue(ok(VENDAS));
+  vi.spyOn(api, "obterConfiguracao").mockResolvedValue(ok({ dataAbertura: null }));
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -70,9 +73,41 @@ describe("Página de faturamento (HU-31)", () => {
     await u.clear(campo);
     await u.type(campo, "90000,50");
     await u.click(screen.getByRole("button", { name: "Salvar limite" }));
-    await waitFor(() => expect(salvar).toHaveBeenCalledWith(2026, "90000.50"));
+    await waitFor(() => expect(salvar).toHaveBeenCalledWith(2026, "90000.50", null));
     expect(await screen.findByText("Limite salvo.")).toBeInTheDocument();
     expect(api.obterFaturamento).toHaveBeenCalledTimes(2);
+  });
+
+  it("envia a vigência do limite e recusa vigência de outro ano", async () => {
+    const u = aberta();
+    const salvar = vi.spyOn(api, "salvarLimite").mockResolvedValue(ok(null, "Limite salvo."));
+    await screen.findByLabelText("Limite de 2026");
+    await u.type(screen.getByLabelText("Vigência a partir de (opcional)"), "2027-06-01");
+    await u.click(screen.getByRole("button", { name: "Salvar limite" }));
+    expect(await screen.findByText("A vigência deve estar dentro do ano do limite.")).toBeInTheDocument();
+    expect(salvar).not.toHaveBeenCalled();
+    const campo = screen.getByLabelText("Vigência a partir de (opcional)");
+    await u.clear(campo);
+    await u.type(campo, "2026-07-01");
+    await u.click(screen.getByRole("button", { name: "Salvar limite" }));
+    await waitFor(() => expect(salvar).toHaveBeenCalledWith(2026, "81000.00", "2026-07-01"));
+  });
+
+  it("mostra a abertura gravada e salva uma nova, ou limpa", async () => {
+    vi.spyOn(api, "obterConfiguracao").mockResolvedValue(ok({ dataAbertura: "2026-05-10" }));
+    const u = aberta();
+    const salvar = vi.spyOn(api, "salvarConfiguracao").mockResolvedValue(ok(null, "Configuração salva."));
+    const campo = await screen.findByLabelText("Data de abertura do MEI (opcional)");
+    expect(campo).toHaveValue("2026-05-10");
+    await u.clear(campo);
+    vi.spyOn(api, "obterConfiguracao").mockResolvedValue(ok({ dataAbertura: null }));
+    await u.click(screen.getByRole("button", { name: "Salvar abertura" }));
+    await waitFor(() => expect(salvar).toHaveBeenCalledWith(null));
+    expect(await screen.findByText("Configuração salva.")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText("Data de abertura do MEI (opcional)")).toHaveValue(""));
+    await u.type(screen.getByLabelText("Data de abertura do MEI (opcional)"), "2026-08-01");
+    await u.click(screen.getByRole("button", { name: "Salvar abertura" }));
+    await waitFor(() => expect(salvar).toHaveBeenLastCalledWith("2026-08-01"));
   });
 
   it("recusa limite zero ou inválido sem chamar a API", async () => {

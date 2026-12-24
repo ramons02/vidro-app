@@ -18,12 +18,14 @@ const BASE: Faturamento = {
   ano: 2026,
   faturamento: "35000.75",
   limite: "81000.00",
+  limiteAnual: "81000.00",
+  mesesProporcionais: null,
   percentual: "43.2",
   restante: "45999.25",
   excedente: "0.00",
   aviso: "NENHUM",
-  semDataConclusao: { quantidade: 0, valor: "0.00" },
   limiteHerdadoDe: null,
+  vigenciaInicio: null,
 };
 
 const ok = (dados: Faturamento) => ({ ok: true as const, dados, mensagem: "" });
@@ -68,21 +70,29 @@ describe("Cartão de faturamento na tela Início (HU-31)", () => {
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "100");
   });
 
-  it("informa as obras aprovadas sem data de conclusão, fora do total (CA-4)", async () => {
-    vi.spyOn(api, "obterFaturamento").mockResolvedValue(ok({ ...BASE, semDataConclusao: { quantidade: 2, valor: "4500.50" } }));
+  it("mostra o limite proporcional no ano de abertura e a vigência do limite", async () => {
+    const m = vi.spyOn(api, "obterFaturamento").mockResolvedValue(
+      ok({ ...BASE, limite: "54000.00", limiteAnual: "81000.00", mesesProporcionais: 8, percentual: "64.8", restante: "19000.00" }),
+    );
+    const { unmount } = render(<CartaoFaturamento />);
+    expect(await screen.findByText(/limite de R\$ 54\.000,00/i)).toBeInTheDocument();
+    expect(screen.getByText(/Limite proporcional de 8 meses \(ano de abertura\), sobre o limite anual de R\$ 81\.000,00/)).toBeInTheDocument();
+    unmount();
+    m.mockResolvedValue(ok({ ...BASE, vigenciaInicio: "2026-06-01" }));
     render(<CartaoFaturamento />);
-    expect(await screen.findByText(/2 obras aprovadas sem data de conclusão, R\$ 4\.500,50, fora do total/)).toBeInTheDocument();
+    expect(await screen.findByText("Limite vigente desde 01/06/2026.")).toBeInTheDocument();
+    expect(screen.getByText("Conta o que foi recebido no ano e as vendas feitas fora do sistema.")).toBeInTheDocument();
   });
 
-  it("usa o singular com uma obra e some sem obras", async () => {
-    const m = vi.spyOn(api, "obterFaturamento").mockResolvedValue(ok({ ...BASE, semDataConclusao: { quantidade: 1, valor: "10.00" } }));
+  it("usa o singular com um mês e some sem proporcional", async () => {
+    const m = vi.spyOn(api, "obterFaturamento").mockResolvedValue(ok({ ...BASE, limite: "6750.00", mesesProporcionais: 1 }));
     const { unmount } = render(<CartaoFaturamento />);
-    expect(await screen.findByText(/1 obra aprovada sem data de conclusão, R\$ 10,00, fora do total/)).toBeInTheDocument();
+    expect(await screen.findByText(/Limite proporcional de 1 mês /)).toBeInTheDocument();
     unmount();
     m.mockResolvedValue(ok(BASE));
     render(<CartaoFaturamento />);
     await screen.findByText("R$ 35.000,75");
-    expect(screen.queryByText(/sem data de conclusão/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Limite proporcional/)).not.toBeInTheDocument();
   });
 
   it("faturamento zero mostra 0,0% e nenhum aviso", async () => {
@@ -140,7 +150,7 @@ describe("Cartão de faturamento na tela Início (HU-31)", () => {
     render(<CartaoFaturamento />);
     await screen.findByText("R$ 35.000,75");
     expect(Object.keys(lerFaturamentoLocal()!.faturamento).sort()).toEqual(
-      ["ano", "aviso", "excedente", "faturamento", "limite", "limiteHerdadoDe", "percentual", "restante", "semDataConclusao"].sort(),
+      ["ano", "aviso", "excedente", "faturamento", "limite", "limiteAnual", "limiteHerdadoDe", "mesesProporcionais", "percentual", "restante", "vigenciaInicio"].sort(),
     );
   });
 });

@@ -15,12 +15,14 @@ export function gravarFaturamentoLocal(f: Faturamento, agora: Date = new Date())
       ano: f.ano,
       faturamento: f.faturamento,
       limite: f.limite,
+      limiteAnual: f.limiteAnual,
+      mesesProporcionais: f.mesesProporcionais ?? null,
       percentual: f.percentual,
       restante: f.restante,
       excedente: f.excedente,
       aviso: f.aviso,
-      semDataConclusao: { quantidade: f.semDataConclusao.quantidade, valor: f.semDataConclusao.valor },
       limiteHerdadoDe: f.limiteHerdadoDe ?? null,
+      vigenciaInicio: f.vigenciaInicio ?? null,
     },
     vistoEm: agora.toISOString(),
   } satisfies FaturamentoLocal);
@@ -30,6 +32,6 @@ export function lerFaturamentoLocal(): FaturamentoLocal | null {
   const g = lerItem<FaturamentoLocal>("resumoInicio", CHAVE);
   const f = g?.faturamento;
   if (!f || typeof f.faturamento !== "string" || typeof f.limite !== "string" || typeof f.percentual !== "string") return null;
-  if (!f.semDataConclusao || typeof g.vistoEm !== "string") return null;
+  if (typeof g.vistoEm !== "string") return null;
   return g;
 }

@@ -1,5 +1,5 @@
 import { executarRecurso, type Resultado } from "@/lib/recurso";
-import { MSG_FAT, type Faturamento, type VendaEntrada, type VendaExterna } from "./tipos";
+import { MSG_FAT, type ConfiguracaoMei, type Faturamento, type VendaEntrada, type VendaExterna } from "./tipos";
 
 export type { Resultado };
 
@@ -11,8 +11,18 @@ export function obterFaturamento(ano?: number): Promise<Resultado<Faturamento>> 
   return executarRecurso<Faturamento>("/api/faturamento", ano === undefined ? "" : `?ano=${ano}`, {}, ver);
 }
 
-export function salvarLimite(ano: number, valor: string): Promise<Resultado<null>> {
-  return executarRecurso<null>("/api/faturamento", `/limites/${ano}`, { method: "PUT", body: JSON.stringify({ valor }) }, salvar);
+/** `vigenciaInicio` AAAA-MM-DD dentro do ano, ou nulo para valer desde 1 de janeiro. */
+export function salvarLimite(ano: number, valor: string, vigenciaInicio: string | null): Promise<Resultado<null>> {
+  return executarRecurso<null>("/api/faturamento", `/limites/${ano}`, { method: "PUT", body: JSON.stringify({ valor, vigenciaInicio }) }, salvar);
+}
+
+export function obterConfiguracao(): Promise<Resultado<ConfiguracaoMei>> {
+  return executarRecurso<ConfiguracaoMei>("/api/faturamento", "/configuracao", {}, ver);
+}
+
+/** Data de abertura do MEI (AAAA-MM-DD) ou nulo para limpar; no ano da abertura o limite é proporcional. */
+export function salvarConfiguracao(dataAbertura: string | null): Promise<Resultado<null>> {
+  return executarRecurso<null>("/api/faturamento", "/configuracao", { method: "PUT", body: JSON.stringify({ dataAbertura }) }, salvar);
 }
 
 export function listarVendas(ano: number): Promise<Resultado<VendaExterna[]>> {
