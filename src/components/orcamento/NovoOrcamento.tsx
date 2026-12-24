@@ -10,6 +10,7 @@ import { carregarCatalogo, type Catalogo } from "@/lib/orcamentos/catalogo";
 import { lerPercentual, lerValidade, MSG_ORC } from "@/lib/orcamentos/entrada";
 import { carregarParametros, escolhasPadrao, type Parametros } from "@/lib/orcamentos/parametros";
 import { gravarRascunho, novoRascunho } from "@/lib/orcamentos/local";
+import { solicitarEfetivo, tipoDocumentoDe } from "@/lib/orcamentos/notaFiscal";
 import { espacoEsgotado, MSG_SEM_ESPACO } from "@/lib/offline/db";
 import { useOnline } from "@/lib/useOnline";
 import CamposOrcamento, { type DadosCampos, type ErrosCampos } from "./CamposOrcamento";
@@ -45,7 +46,7 @@ export default function NovoOrcamento() {
   const online = useOnline();
   const busca = useSearchParams();
   const [catalogo, setCatalogo] = useState<Catalogo | null>(null);
-  const [dados, setDados] = useState<DadosCampos>({ clienteId: null, descricao: "", desconto: "", formaPagamento: null, ...PADRAO });
+  const [dados, setDados] = useState<DadosCampos>({ clienteId: null, descricao: "", desconto: "", formaPagamento: null, solicitarNf: false, ...PADRAO });
   const [erros, setErros] = useState<ErrosCampos>({});
   const [enviado, setEnviado] = useState(false);
   const [parametros, setParametros] = useState<Parametros | null>(null);
@@ -110,6 +111,7 @@ export default function NovoOrcamento() {
       descricao: dados.descricao.trim(),
       percentualInstalacao: dados.percentualInstalacao,
       validadeDias: dados.validadeDias,
+      solicitarNf: solicitarEfetivo(dados.solicitarNf, tipoDocumentoDe(dados.clienteId, clientes)),
       item: {
         materialId: material?.id ?? null,
         larguraCm: medidaDoEndereco(busca.get("largura"), "largura"),

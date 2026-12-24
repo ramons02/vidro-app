@@ -1,3 +1,5 @@
+import { MSG } from "@/lib/auth/api";
+import { obterToken } from "@/lib/auth/sessao";
 import { executarRecurso, type Resultado } from "@/lib/recurso";
 import { MSG_ORC } from "./entrada";
 import type { FormaPagamento } from "./pagamento";
@@ -31,6 +33,8 @@ export type PedidoOrcamento = {
   /** Texto decimal com ponto, por exemplo "100.00" (HU-30). */
   desconto: string;
   formaPagamento: FormaPagamento | null;
+  /** Pedido de nota fiscal (HU-29); ausente deixa a regra automática do servidor. */
+  solicitarNf?: boolean;
   /** Só no PUT. */
   versao?: number;
   itens: PedidoItem[];
@@ -84,3 +88,48 @@ export function recusarOrcamento(id: number) {
 export function registrarConclusao(id: number, dataConclusao: string | null) {
   return chamar<OrcamentoDTO | null>(`/${id}/conclusao`, { method: "PUT", body: JSON.stringify({ dataConclusao }) });
 }
+
+/** Marca ou desmarca o pedido de nota fiscal (HU-29), em qualquer situação menos Recusado. Exige conexão. */
+export function registrarNota(id: number, solicitarNf: boolean) {
+  return chamar<OrcamentoDTO | null>(`/${id}/nota`, { method: "PUT", body: JSON.stringify({ solicitarNf }) });
+}
+
+export type ResultadoResumoFiscal =
+  | { ok: true; blob: Blob; nome: string }
+  | { ok: false; tipo: "sessao" | "pendencias" | "falha"; mensagem: string; pendencias: string[] };
+
+/**
+ * Baixa o PDF do resumo fiscal (HU-29). O token vai no cabeçalho, nunca no endereço, e nada é guardado no aparelho.
+ * Dado obrigatório ausente chega como 422 e vira a lista `pendencias`, uma mensagem por campo.
+ */
+export async function baixarResumoFiscal(id: number): Promise<ResultadoResumoFiscal> {
+  const token = obterToken();
+  if (!token) return { ok: false, tipo: "sessao", mensagem: MSG.sessao, pendencias: [] };
+  try {
+    const r = await fetch(`/api/orcamentos/${Math.trunc(id)}/resumo-fiscal`, {
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { Accept: "application/pdf", Authorization: `Bearer ${token}` },
+    });
+    if (r.status === 401) return { ok: false, tipo: "sessao", mensagem: MSG.sessao, pendencias: [] };
+    if (r.status === 422) {
+      const corpo = (await r.json().catch(() => ({}))) as { mensagem?: string; erros?: unknown[] };
+      const pendencias = (corpo.erros ?? [])
+        .map((e) => (typeof e === "object" && e !== null && "mensagem" in e ? String((e as { mensagem: unknown }).mensagem) : typeof e === "string" ? e : ""))
+        .filter((t) => t !== "" && t !== corpo.mensagem);
+      return { ok: false, tipo: "pendencias", mensagem: corpo.mensagem ?? MSG_RESUMO_FISCAL.erro, pendencias };
+    }
+    if (!r.ok) return { ok: false, tipo: "falha", mensagem: MSG_RESUMO_FISCAL.erro, pendencias: [] };
+    const nome = /filename="?([^";]+)"?/.exec(r.headers.get("Content-Disposition") ?? "")?.[1] ?? "resumo-fiscal.pdf";
+    return { ok: true, blob: await r.blob(), nome };
+  } catch {
+    return { ok: false, tipo: "falha", mensagem: MSG_RESUMO_FISCAL.semConexao, pendencias: [] };
+  }
+}
+
+export const MSG_RESUMO_FISCAL = {
+  botao: "Gerar resumo para emissão fiscal",
+  semConexao: "O resumo fiscal exige conexão.",
+  erro: "Não foi possível gerar o resumo fiscal. Tente novamente.",
+  pronto: "Resumo gerado.",
+} as const;

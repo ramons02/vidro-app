@@ -44,6 +44,7 @@ export function pedidoDe(o: OrcamentoLocal): PedidoOrcamento | null {
     validadeDias: v.valor,
     desconto: d.valor,
     formaPagamento: formaValida(o.formaPagamento) ? o.formaPagamento : null,
+    ...(o.solicitarNf !== undefined ? { solicitarNf: o.solicitarNf } : {}),
     itens,
   };
 }

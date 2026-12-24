@@ -88,6 +88,8 @@ export type OrcamentoDTO = {
   formaPagamento?: FormaPagamento | null;
   /** Só em orçamento aprovado. */
   dataConclusao?: string | null;
+  /** Pedido de nota fiscal (HU-29). Ausente em respostas de versões anteriores da API: vale falso. */
+  solicitarNf?: boolean;
   versao: number;
   atualizadoEm: string;
   congeladoEm: string | null;
@@ -115,6 +117,8 @@ export type OrcamentoLocal = {
   /** Desconto em reais como digitado (HU-30); vazio vale zero. */
   desconto?: string;
   formaPagamento?: FormaPagamento | null;
+  /** Pedido de nota fiscal (HU-29); sem valor vale falso até um cliente ser escolhido. */
+  solicitarNf?: boolean;
   itens: ItemLocal[];
   /** Falso enquanto houver alteração que o servidor ainda não confirmou. */
   sincronizado: boolean;

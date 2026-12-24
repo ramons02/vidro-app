@@ -3,6 +3,8 @@ import { useId } from "react";
 import { limitarEntradaDecimal } from "@/lib/decimal";
 import { MSG_ORC } from "@/lib/orcamentos/entrada";
 import type { ClienteLocal } from "@/lib/offline/clientes";
+import { solicitarAoEscolherCliente, tipoDocumentoDe } from "@/lib/orcamentos/notaFiscal";
+import NotaFiscalCampo from "./NotaFiscalCampo";
 import { FORMAS_PAGAMENTO, formaValida, ROTULO_PAGAMENTO, type FormaPagamento } from "@/lib/orcamentos/pagamento";
 
 export type DadosCampos = {
@@ -13,6 +15,8 @@ export type DadosCampos = {
   /** Desconto em reais como digitado; vazio vale zero (HU-30). */
   desconto: string;
   formaPagamento: FormaPagamento | null;
+  /** Pedido de nota fiscal (HU-29): desmarcado sem cliente, marcado ao escolher o cliente. */
+  solicitarNf?: boolean;
 };
 export type ErrosCampos = Partial<Record<keyof DadosCampos, string>>;
 
@@ -58,7 +62,12 @@ export default function CamposOrcamento({ dados, erros, clientes, clienteNome, c
             const v = e.target.value === "" ? null : Number(e.target.value);
             const c = clientes.find((x) => x.id === v);
             // Cliente cadastrado sem conexão: o rascunho guarda o idLocal dele para a fila (HU-22, FR-026).
-            onAlterar({ clienteId: v, clienteNome: c?.nome ?? "", clienteIdLocal: c?.pendente && c.idLocal ? c.idLocal : undefined });
+            onAlterar({
+              clienteId: v,
+              clienteNome: c?.nome ?? "",
+              clienteIdLocal: c?.pendente && c.idLocal ? c.idLocal : undefined,
+              solicitarNf: solicitarAoEscolherCliente(v),
+            });
           }}
           onBlur={() => onSair("clienteId")}
           {...liga("clienteId")}
@@ -125,6 +134,13 @@ export default function CamposOrcamento({ dados, erros, clientes, clienteNome, c
           {erro("validadeDias")}
         </div>
       </div>
+      {!desabilitado && (
+        <NotaFiscalCampo
+          solicitar={dados.solicitarNf}
+          tipoDocumento={tipoDocumentoDe(dados.clienteId, clientes)}
+          onAlterar={(v) => onAlterar({ solicitarNf: v })}
+        />
+      )}
       {!semFinanceiro && (
       <div className="grid2">
         <div className="campo">
