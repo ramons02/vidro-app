@@ -8,6 +8,9 @@ export type ItemProjeto3d = {
   larguraCm: number;
   alturaCm: number;
   quantidade: number;
+  /** Modelo e categoria da tipologia (HU-33); ausentes em item de vidro e em API antiga. */
+  modelo?: string | null;
+  categoria?: string | null;
 };
 
 /** Posição da peça sobre a foto: x e y são o centro e largura a largura dela, em frações da foto; ângulos em graus. */
@@ -33,6 +36,8 @@ export const MSG_3D = {
   semConexao: "Sem conexão. A visualização 3D exige conexão.",
   falha: "Não foi possível carregar o projeto. Tente novamente.",
   semWebgl: "Este aparelho não consegue mostrar o 3D. Veja as medidas abaixo.",
+  listaSugerida: "Lista sugerida para este modelo. Confirme as ferragens reais antes de comprar.",
+  listaOrcamento: "Os perfis vêm do orçamento; as ferragens são sugeridas para este modelo. Confirme antes de comprar.",
   ilustracao: "Ilustração gerada a partir das medidas do orçamento. Cores e acabamentos podem variar.",
   avisoFoto: "A foto aparece para quem tiver o link. Evite pessoas e documentos.",
   qrSemConexao: "O QR Code 3D exige conexão.",
