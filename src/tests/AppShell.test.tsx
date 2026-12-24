@@ -98,6 +98,26 @@ describe("Mais: Tipologias", () => {
   });
 });
 
+describe("Mais: Estoque", () => {
+  it("tem o atalho Estoque para /sistema/estoque", () => {
+    render(<Mais />);
+    expect(screen.getByRole("link", { name: /Estoque/ })).toHaveAttribute("href", "/sistema/estoque");
+  });
+
+  it("a tela Estoque tem título próprio e mantém o Mais marcado", () => {
+    mocks.caminho = "/sistema/estoque";
+    render(
+      <AppShell>
+        <p>x</p>
+      </AppShell>,
+    );
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Estoque");
+    for (const nav of screen.getAllByRole("navigation", { name: "Principal" })) {
+      expect(nav.querySelector('a[href="/sistema/mais"]')).toHaveAttribute("aria-current", "page");
+    }
+  });
+});
+
 describe("Calculadora na navegação", () => {
   it("tem o item Calc. nas duas barras e o título Calculadora", () => {
     mocks.caminho = "/sistema/calculadora";
