@@ -357,6 +357,9 @@ export function novoUuid(): string {
  * nem de cliente e mantém os avisos de conflito coerentes por aparelho.
  */
 export async function limparBaseLocal(): Promise<void> {
+  // Se a limpeza vier antes de o banco abrir (por exemplo, ao abrir o app depois de 30 dias sem uso), espera a abertura:
+  // sem isso nada seria apagado e a carga inicial traria os dados de volta.
+  await prepararBaseLocal();
   const id = lerItem<string>("meta", "dispositivoId");
   espelho = new Map();
   if (id) armazem("meta").set("dispositivoId", id);
