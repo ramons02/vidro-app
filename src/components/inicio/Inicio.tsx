@@ -8,6 +8,7 @@ import { atualizadoEm } from "@/lib/inicio/formatar";
 import { gravarResumoLocal, lerResumoLocal } from "@/lib/inicio/resumoLocal";
 import { MSG_INICIO, type ResumoInicio } from "@/lib/inicio/tipos";
 import { useOnline } from "@/lib/useOnline";
+import CartaoFaturamento from "@/components/faturamento/CartaoFaturamento";
 import Atalhos from "./Atalhos";
 import Indicadores from "./Indicadores";
 import Saudacao from "./Saudacao";
@@ -103,6 +104,8 @@ export default function Inicio() {
       )}
 
       <Atalhos />
+
+      <CartaoFaturamento />
 
       {carga === "carregando" && <Esqueleto />}
       {carga === "falha" && (

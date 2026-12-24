@@ -26,3 +26,20 @@
 .fab-orcamento:focus-visible { outline: 3px solid var(--glass); outline-offset: 2px; }
 @media (min-width: 700px) { .fab-orcamento { bottom: 24px; right: 24px; } }
 @media print { .fab-orcamento { display: none; } }
+
+/* faturamento do MEI (HU-31) */
+.fat-cartao { min-width: 0; }
+.fat-cartao h3 { margin-bottom: 6px; }
+.fat-valor { margin: 0; }
+.fat-valor b { display: block; font-size: 24px; line-height: 1.2; overflow-wrap: anywhere; }
+.fat-linha { margin: 4px 0; font-size: 14px; overflow-wrap: anywhere; }
+.fat-pct { font-weight: 700; }
+.fat-nota { margin: 6px 0; font-size: 13px; color: var(--mut); overflow-wrap: anywhere; }
+.fat-barra { height: 10px; border-radius: 6px; background: #ececf6; overflow: hidden; margin: 8px 0; }
+.fat-barra span { display: block; height: 100%; background: var(--brand); }
+.fat-barra-atencao span { background: #b7791f; }
+.fat-barra-erro span { background: #c53030; }
+.fat-cartao .aviso, .fat-cartao .erro { margin: 8px 0; }
+.fat-acao { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; }
+.fat-ano { max-width: 160px; }
+.fat-pagina .btn { min-height: 44px; }
