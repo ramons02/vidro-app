@@ -15,6 +15,13 @@ export type Material = {
   precoAtualizadoEm: string | null;
   ativo: boolean;
   emUso: boolean;
+  /** Só para vidro (HU-16): espessura em mm (2 a 30) e indicador de temperado. */
+  espessuraMm?: number | null;
+  temperado?: boolean;
+  /** Fornecedor vinculado (HU-21); nulo quando não há vínculo. */
+  fornecedorId?: number | null;
+  fornecedorNome?: string | null;
+  fornecedorAtivo?: boolean | null;
 };
 
 export type MaterialDados = {
@@ -23,6 +30,11 @@ export type MaterialDados = {
   unidade: Unidade;
   /** Texto decimal com ponto, já validado pelo aparelho. */
   preco: string;
+  /** Só para vidro: nulo apaga a espessura. */
+  espessuraMm?: number | null;
+  temperado?: boolean;
+  /** Opcional: nulo desfaz o vínculo; ausente não envia o campo. */
+  fornecedorId?: number | null;
 };
 
 export const CATEGORIAS: { valor: Categoria; rotulo: string }[] = [
@@ -51,6 +63,7 @@ export const MSG_MATERIAIS = {
   unidade: "Escolha a unidade.",
   unidadeIncompativel: "Vidro usa unidade m²; as demais categorias usam un, kit ou barra.",
   emUsoEdicao: "Material em uso: só o nome e o preço podem ser alterados.",
+  espessura: "A espessura deve ser de 2 a 30 mm.",
   emUsoRemocao: "Este material está em uso e não pode ser removido. Você pode inativá-lo.",
 } as const;
 

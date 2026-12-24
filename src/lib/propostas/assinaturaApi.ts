@@ -24,8 +24,3 @@ export function assinarProposta(id: number, imagemPng: string): Promise<Resultad
 export function buscarAssinatura(id: number): Promise<Resultado<AssinaturaDTO>> {
   return executarRecurso<AssinaturaDTO>(base(id), "/assinatura", {}, textos);
 }
-
-/** Atalho da HU-15: marca o orçamento Enviado como Aprovado. */
-export function aprovarOrcamento(id: number): Promise<Resultado<{ status: string }>> {
-  return executarRecurso<{ status: string }>(base(id), "/aprovar", { method: "POST" }, textos);
-}

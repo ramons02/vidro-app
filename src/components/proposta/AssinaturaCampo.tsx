@@ -17,6 +17,9 @@ type Props = {
   /** Campo desabilitado (orçamento em Rascunho): mostra o motivo e não aceita traço. */
   desabilitado?: boolean;
   motivo?: string;
+  /** Título e texto de aceite; `aceite` nulo omite o parágrafo (assinatura de entrega da HU-18). */
+  titulo?: string;
+  aceite?: string | null;
   /** Recebe o PNG em base64 puro; devolve nulo quando registrou. */
   onAssinar: (imagemPng: string) => Promise<FalhaAssinar | null>;
 };
@@ -26,7 +29,14 @@ type Props = {
  * traço índigo. O campo bloqueia a rolagem durante o traço (`touch-action: none`). O desenho só vive na tela:
  * não é guardado no aparelho e só sai no pedido de registro.
  */
-export default function AssinaturaCampo({ online, desabilitado = false, motivo, onAssinar }: Props) {
+export default function AssinaturaCampo({
+  online,
+  desabilitado = false,
+  motivo,
+  titulo = "Assinatura",
+  aceite = MSG_PROPOSTA.assinaturaTexto,
+  onAssinar,
+}: Props) {
   const tela = useRef<HTMLCanvasElement>(null);
   const traco = useRef<{ id: number; x: number; y: number } | null>(null);
   const trava = useRef(false);
@@ -123,9 +133,9 @@ export default function AssinaturaCampo({ online, desabilitado = false, motivo, 
   }
 
   return (
-    <section className="assinatura card" aria-label="Assinatura do cliente">
-      <h3>Assinatura</h3>
-      <p className="assinatura-aceite">{MSG_PROPOSTA.assinaturaTexto}</p>
+    <section className="assinatura card" aria-label={titulo === "Assinatura" ? "Assinatura do cliente" : titulo}>
+      <h3>{titulo}</h3>
+      {aceite && <p className="assinatura-aceite">{aceite}</p>}
       {desabilitado && motivo && (
         <div className="aviso" role="status">
           {motivo}

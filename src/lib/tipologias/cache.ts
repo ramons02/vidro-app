@@ -1,3 +1,4 @@
+import { gravarItem, lerItem } from "@/lib/offline/db";
 import { listarLinhas } from "@/lib/linhas/api";
 import type { LinhaAluminio } from "@/lib/linhas/tipos";
 import { listarTipologias } from "./api";
@@ -5,33 +6,13 @@ import type { Tipologia } from "./tipos";
 
 /**
  * Cópia local da biblioteca e das linhas para consulta sem conexão (FR-009).
- * Enquanto a base offline completa (HU-22) não existe, a cópia fica no armazenamento do navegador,
- * com a mesma interface que o módulo offline passará a oferecer.
+ * A cópia fica nos armazéns `tipologias` e `linhas` da base local (IndexedDB, HU-22).
  */
-const CHAVE_TIPOLOGIAS = "vidro-offline:tipologias";
-const CHAVE_LINHAS = "vidro-offline:linhas";
 
-function ler<T>(chave: string): T | null {
-  try {
-    const bruto = window.localStorage.getItem(chave);
-    return bruto ? (JSON.parse(bruto) as T) : null;
-  } catch {
-    return null;
-  }
-}
-
-function gravar(chave: string, valor: unknown) {
-  try {
-    window.localStorage.setItem(chave, JSON.stringify(valor));
-  } catch {
-    // Sem espaço ou armazenamento bloqueado: a tela segue com os dados em memória.
-  }
-}
-
-export const lerTipologiasLocais = () => ler<Tipologia[]>(CHAVE_TIPOLOGIAS);
-export const gravarTipologiasLocais = (l: Tipologia[]) => gravar(CHAVE_TIPOLOGIAS, l);
-export const lerLinhasLocais = () => ler<LinhaAluminio[]>(CHAVE_LINHAS);
-export const gravarLinhasLocais = (l: LinhaAluminio[]) => gravar(CHAVE_LINHAS, l);
+export const lerTipologiasLocais = () => lerItem<Tipologia[]>("tipologias", "lista");
+export const gravarTipologiasLocais = (l: Tipologia[]) => gravarItem("tipologias", "lista", l);
+export const lerLinhasLocais = () => lerItem<LinhaAluminio[]>("linhas", "lista");
+export const gravarLinhasLocais = (l: LinhaAluminio[]) => gravarItem("linhas", "lista", l);
 
 /** Depois de salvar ou excluir, a cópia local acompanha o servidor (FR-016). */
 export function incluirTipologiaLocal(t: Tipologia) {

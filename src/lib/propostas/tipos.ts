@@ -1,3 +1,4 @@
+import type { FormaPagamento } from "@/lib/orcamentos/pagamento";
 import type { StatusOrcamento } from "@/lib/orcamentos/tipos";
 
 /** Resumo da assinatura que a proposta traz: sem a imagem, que vem de `GET /assinatura`. */
@@ -17,7 +18,11 @@ export type PropostaDTO = {
   itens: { posicao: number; descricao: string; detalhe: string; valor: string }[];
   valorItens: string;
   instalacao: { percentual: string; valor: string };
+  /** Total já com o desconto (HU-30). */
   valorTotal: string;
+  /** Ausentes em propostas de versões anteriores da API. */
+  desconto?: string;
+  formaPagamento?: FormaPagamento | null;
   assinatura?: ResumoAssinatura | null;
 };
 
@@ -45,6 +50,10 @@ export type PropostaView = {
   valorItens: string;
   percentualInstalacao: string;
   valorInstalacao: string;
+  /** Desconto em R$; "0.00" quando não há (HU-30). */
+  desconto: string;
+  formaPagamento: FormaPagamento | null;
+  /** Total já com o desconto. */
   valorTotal: string;
   /** Presente quando a proposta já foi assinada. */
   assinatura?: ResumoAssinatura | null;
@@ -61,6 +70,8 @@ export function deApi(d: PropostaDTO): PropostaView {
     valorItens: d.valorItens,
     percentualInstalacao: d.instalacao.percentual,
     valorInstalacao: d.instalacao.valor,
+    desconto: d.desconto ?? "0.00",
+    formaPagamento: d.formaPagamento ?? null,
     valorTotal: d.valorTotal,
     assinatura: d.assinatura ?? null,
   };
@@ -82,7 +93,7 @@ export const MSG_PROPOSTA = {
   assinaturaSincronizar: "Sincronize o orçamento antes de assinar.",
   assinaturaFalha: "Não foi possível registrar a assinatura. Tente novamente.",
   jaAssinada: "Proposta já assinada.",
-  aprovarSemConexao: "Aprovar exige conexão.",
+  decidirSemConexao: "Aprovar ou recusar exige conexão.",
   assinaturaTexto: "Ao assinar, o cliente confirma que leu e concorda com esta proposta.",
   recusado: "Orçamento recusado: só visualização e PDF.",
 } as const;

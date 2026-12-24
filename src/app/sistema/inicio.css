@@ -1,0 +1,45 @@
+/* tela Inicio (HU-23) */
+.ini-kpis { margin-bottom: 12px; }
+.ini-kpis .kpi b { display: block; font-size: 18px; line-height: 1.2; }
+.ini-kpis .kpi b.kpi-longo { font-size: 12px; }
+.ini-atalhos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.ini-atalho { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 44px; padding: 8px 4px; border-radius: 12px; border: 1.5px solid var(--brand); background: #fff; color: var(--brand); font-size: 13px; font-weight: 700; text-decoration: none; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 359px) { .ini-atalhos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ini-atalhos-bloco .aviso { margin-bottom: 12px; }
+.ini-cartoes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.ini-cartoes > .card { margin-bottom: 0; min-width: 0; }
+@media (min-width: 768px) { .ini-cartoes { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+.trunca { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .orc-linha .trunca, .row .orc-linha .d.trunca { overflow-wrap: normal; }
+.row .orc-linha .num { font-size: 13px; color: var(--brand); }
+.row .abrir.orc-linha { padding: 0; min-height: 44px; }
+.ini-tentar { min-height: 44px; padding: 10px 6px; }
+.ini-atualizado { font-weight: 500; }
+.ini-esq { background: linear-gradient(90deg, #ececf6, #f6f6fb, #ececf6); background-size: 200% 100%; animation: ini-brilho 1.4s ease-in-out infinite; }
+.ini-esq-kpi { min-height: 62px; }
+.ini-esq-cartao { min-height: 120px; }
+@keyframes ini-brilho { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .ini-esq { animation: none; } }
+
+/* botao + flutuante (FR-009) */
+.fab-orcamento { position: fixed; right: 16px; bottom: 84px; z-index: 20; width: 56px; height: 56px; border-radius: 50%; background: var(--brand); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 30px; line-height: 1; font-weight: 400; text-decoration: none; box-shadow: 0 4px 14px rgba(16, 0, 114, 0.35); }
+.fab-orcamento:focus-visible { outline: 3px solid var(--glass); outline-offset: 2px; }
+@media (min-width: 700px) { .fab-orcamento { bottom: 24px; right: 24px; } }
+@media print { .fab-orcamento { display: none; } }
+
+/* faturamento do MEI (HU-31) */
+.fat-cartao { min-width: 0; }
+.fat-cartao h3 { margin-bottom: 6px; }
+.fat-valor { margin: 0; }
+.fat-valor b { display: block; font-size: 24px; line-height: 1.2; overflow-wrap: anywhere; }
+.fat-linha { margin: 4px 0; font-size: 14px; overflow-wrap: anywhere; }
+.fat-pct { font-weight: 700; }
+.fat-nota { margin: 6px 0; font-size: 13px; color: var(--mut); overflow-wrap: anywhere; }
+.fat-barra { height: 10px; border-radius: 6px; background: #ececf6; overflow: hidden; margin: 8px 0; }
+.fat-barra span { display: block; height: 100%; background: var(--brand); }
+.fat-barra-atencao span { background: #b7791f; }
+.fat-barra-erro span { background: #c53030; }
+.fat-cartao .aviso, .fat-cartao .erro { margin: 8px 0; }
+.fat-acao { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; }
+.fat-ano { max-width: 160px; }
+.fat-pagina .btn { min-height: 44px; }

@@ -44,6 +44,16 @@ function novoEstado(): Estado {
   };
 }
 
+/** Como a API entrega a lista depois da HU-32: telefone e e-mail mascarados, sem documento. */
+function mascarado(c: Cli) {
+  const d = c.telefone ?? "";
+  const { telefone: _t, email: _e, ...resto } = c;
+  void [_t, _e];
+  return { ...resto, telefoneMascarado: d.length >= 10 ? `(${d.slice(0, 2)}) ${"*".repeat(d.length - 6)}-${d.slice(-4)}` : null, emailMascarado: null };
+}
+
+const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
 /** API falsa de clientes com estado em memória. */
 async function simularClientes(page: Page, e: Estado) {
   await simularSessao(page);
@@ -54,7 +64,14 @@ async function simularClientes(page: Page, e: Estado) {
     e.chamadas.push(`${req.method()} ${caminho}`);
     if (req.method() === "GET" && caminho === "/api/clientes") {
       const todos = url.searchParams.get("incluirDesativados") === "true";
-      return rota.fulfill(respostaOk("Clientes listados.", e.clientes.filter((c) => todos || c.ativo)));
+      return rota.fulfill(respostaOk("Clientes listados.", e.clientes.filter((c) => todos || c.ativo).map(mascarado)));
+    }
+    if (req.method() === "POST" && caminho === "/api/clientes/busca") {
+      const b = JSON.parse(req.postData() ?? "{}") as { termo: string; incluirDesativados: boolean };
+      const t = semAcento(b.termo);
+      const digitos = b.termo.replace(/\D/g, "");
+      const achados = e.clientes.filter((c) => (b.incluirDesativados || c.ativo) && (semAcento(c.nome).includes(t) || (digitos !== "" && c.telefone === digitos)));
+      return rota.fulfill(respostaOk("Clientes encontrados.", achados.map(mascarado)));
     }
     if (req.method() === "POST" && caminho === "/api/clientes") {
       const b = JSON.parse(req.postData() ?? "{}");
@@ -71,9 +88,15 @@ async function simularClientes(page: Page, e: Estado) {
       e.clientes.push(novo);
       return rota.fulfill(respostaOk("Cliente cadastrado.", novo, 201));
     }
-    const m = caminho.match(/^\/api\/clientes\/(\d+)(?:\/(historico|desativar|reativar))?$/);
+    const m = caminho.match(/^\/api\/clientes\/(\d+)(?:\/(historico|desativar|reativar|documento))?$/);
     const c = m && e.clientes.find((x) => x.id === Number(m[1]));
     if (!m || !c) return rota.fulfill(respostaErro(404, "Cliente não encontrado."));
+    if (req.method() === "GET" && !m[2]) {
+      return rota.fulfill(respostaOk("Cliente.", { ...c, tipoDocumento: "CPF", documentoMascarado: "***.***.789-09", numero: null, bairro: null, uf: null, cep: null }));
+    }
+    if (req.method() === "GET" && m[2] === "documento") {
+      return rota.fulfill(respostaOk("Documento.", { documento: "12345678909" }));
+    }
     if (req.method() === "GET" && m[2] === "historico") {
       return rota.fulfill(
         respostaOk(
@@ -111,20 +134,24 @@ async function simularClientes(page: Page, e: Estado) {
 const abrir = (page: Page) => entrarEAbrirModulo(page, /Clientes/, "Clientes");
 const linha = (page: Page, nome: string) => page.locator("li.row", { hasText: nome });
 
-test("lista, busca com acento e por telefone, WhatsApp e Mostrar desativados (CA-1, CA-2, CA-4)", async ({ page }) => {
-  await simularClientes(page, novoEstado());
+test("lista mascarada, busca por POST com acento e por telefone inteiro, sem WhatsApp na lista e Mostrar desativados (CA-1, CA-2)", async ({ page }) => {
+  const estado = novoEstado();
+  await simularClientes(page, estado);
   await abrir(page);
   await expect(page.locator("li.row")).toHaveCount(3);
-  await expect(linha(page, "Maria Exemplo")).toContainText("(31) 98822-1010 · Belo Horizonte");
+  await expect(linha(page, "Maria Exemplo")).toContainText("(31) *****-1010 · Belo Horizonte");
+  await expect(page.locator("li.row").getByRole("link")).toHaveCount(0);
   await page.getByRole("searchbox").fill("joao");
   await expect(page.locator("li.row")).toHaveCount(1);
-  await page.getByRole("searchbox").fill("98822");
+  await page.getByRole("searchbox").fill("31988221010");
   await expect(linha(page, "Maria Exemplo")).toBeVisible();
+  await expect(page.locator("li.row")).toHaveCount(1);
   await page.getByRole("searchbox").fill("zzz");
   await expect(page.getByText("Nenhum cliente encontrado.")).toBeVisible();
   await page.getByRole("searchbox").fill("");
-  await expect(linha(page, "Maria Exemplo").getByRole("link")).toHaveAttribute("href", "https://wa.me/5531988221010");
-  await expect(linha(page, "Álvaro Sem Fone").getByRole("button", { name: "Sem telefone" })).toBeDisabled();
+  await expect(page.locator("li.row")).toHaveCount(3);
+  // O termo digitado só vai no corpo do POST, nunca na URL.
+  expect(estado.chamadas).toContain("POST /api/clientes/busca");
   await page.getByLabel("Mostrar desativados").check();
   await expect(linha(page, "Zé Antigo")).toContainText("Desativado");
 });
@@ -143,7 +170,7 @@ test("cadastra só com o nome, valida telefone e edita (CA-3)", async ({ page })
   await page.getByLabel("Telefone", { exact: true }).fill("31977776666");
   await expect(page.getByLabel("Telefone", { exact: true })).toHaveValue("(31) 97777-6666");
   await page.getByRole("button", { name: "Salvar" }).click();
-  await expect(linha(page, "Bia Nova")).toContainText("(31) 97777-6666");
+  await expect(linha(page, "Bia Nova")).toBeVisible();
   expect(estado.clientes.find((c) => c.nome === "Bia Nova")?.telefone).toBe("31977776666");
 
   await linha(page, "Bia Nova").getByRole("button", { name: /Abrir/ }).click();

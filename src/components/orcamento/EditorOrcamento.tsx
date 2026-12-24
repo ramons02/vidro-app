@@ -11,12 +11,17 @@ import { lerPercentual, lerValidade, MSG_ORC } from "@/lib/orcamentos/entrada";
 import { gravarRascunho, itemVazio, lerRascunho, removerItemLocal, trocarTipoItem } from "@/lib/orcamentos/local";
 import { montarResumo } from "@/lib/orcamentos/resumo";
 import { MSG_PARAMETROS } from "@/lib/orcamentos/parametros";
+import { doServidor } from "@/lib/orcamentos/servidor";
 import { sincronizar } from "@/lib/orcamentos/sincronia";
 import type { EsquadriaLocal, ItemDTO, ItemLocal, OrcamentoDTO, OrcamentoLocal, StatusOrcamento, TipoItem } from "@/lib/orcamentos/tipos";
+import { useVersaoLocal } from "@/lib/offline/db";
 import { useOnline } from "@/lib/useOnline";
 import CamposOrcamento, { type DadosCampos, type ErrosCampos } from "./CamposOrcamento";
 import ItemEsquadria, { RodapeEsquadria, type ExibicaoEsquadria } from "./ItemEsquadria";
+import MarcaPendente from "../offline/MarcaPendente";
 import ItemVidro from "./ItemVidro";
+import { tipoDocumentoDe } from "@/lib/orcamentos/notaFiscal";
+import SolicitarNotaRemota from "./SolicitarNotaRemota";
 import ResumoOrcamento from "./ResumoOrcamento";
 
 /** Pausa de edição que dispara o salvamento automático (FR-005). */
@@ -29,41 +34,13 @@ const ROTULO_STATUS: Record<StatusOrcamento, string> = {
   RECUSADO: "Recusado",
 };
 
-/** Rascunho a partir do orçamento do servidor, para abrir em leitura um orçamento que não está no aparelho. */
-function doServidor(d: OrcamentoDTO): OrcamentoLocal {
-  return {
-    idLocal: d.idLocal,
-    idServidor: d.id,
-    versao: d.versao,
-    numeroFormatado: d.numeroFormatado,
-    status: d.status,
-    clienteId: d.clienteId,
-    clienteNome: d.clienteNome,
-    descricao: d.descricao,
-    percentualInstalacao: d.percentualInstalacao,
-    validadeDias: String(d.validadeDias),
-    itens: d.itens.map((i) => ({
-      idLocal: `${d.idLocal}-${i.id}`,
-      idServidor: i.id,
-      tipo: i.tipo,
-      ...(i.esquadria ? { esquadria: { tipologiaId: i.esquadria.tipologiaId, linhaId: i.esquadria.linhaId, corId: i.esquadria.corId } } : {}),
-      materialId: i.materialId,
-      larguraCm: i.larguraCm.replace(".", ","),
-      alturaCm: i.alturaCm.replace(".", ","),
-      quantidade: String(i.quantidade),
-    })),
-    sincronizado: true,
-    ultimaAlteracao: d.atualizadoEm,
-    servidor: d,
-  };
-}
-
 function totaisDoServidor(d: OrcamentoDTO): ResultadoOrcamento {
   return {
     areaTotal: d.areaTotalM2,
     areaTotalExibicao: areaParaExibicao(d.areaTotalM2),
     valorItens: d.valorItens,
     instalacao: d.valorInstalacao,
+    desconto: d.desconto ?? "0.00",
     total: d.valorTotal,
   };
 }
@@ -118,6 +95,7 @@ export default function EditorOrcamento({ referencia }: { referencia: string }) 
   const catalogoRef = useRef<Catalogo | null>(null);
   const parametrosRef = useRef<Parametros | null>(null);
   const onlineRef = useRef(online);
+  const resumoRef = useRef<ReturnType<typeof montarResumo> | null>(null);
 
   useEffect(() => {
     onlineRef.current = online;
@@ -198,6 +176,18 @@ export default function EditorOrcamento({ referencia }: { referencia: string }) 
         if (!o || o.status !== "RASCUNHO" || !onlineRef.current) return;
         if (bloqueioDe(o, catalogoRef.current, parametrosRef.current)) return;
         const r = await sincronizar(id);
+        if (r.estado === "descartada") {
+          // A edição perdeu o conflito: a cópia ficou guardada no aviso e o orçamento volta ao estado do servidor.
+          const salvo = lerRascunho(id);
+          if (salvo) {
+            atual.current = salvo;
+            sujo.current = false;
+            setOrc(salvo);
+          }
+          setFalha("");
+          setAviso("");
+          return;
+        }
         aplicarResultado(id);
         if (r.estado === "sessao") return expirarSessao(MSG.sessao);
         if (r.estado === "falha" || r.estado === "somenteLeitura") {
@@ -221,7 +211,9 @@ export default function EditorOrcamento({ referencia }: { referencia: string }) 
       const o = atual.current;
       if (!o) return;
       if (sujo.current) {
-        gravarRascunho(o);
+        // Guarda o total calculado no aparelho: o servidor avisa se recalcular diferente (FR-019).
+        const previa = resumoRef.current?.totais.total;
+        gravarRascunho(previa ? { ...o, valorTotalPrevia: previa } : o);
         sujo.current = false;
       }
       if (enviarDepois && !o.sincronizado) void enviar(o.idLocal);
@@ -300,9 +292,42 @@ export default function EditorOrcamento({ referencia }: { referencia: string }) 
     [materiais],
   );
   const resumo = useMemo(
-    () => (orc ? montarResumo(orc.itens, orc.percentualInstalacao, precoDe, parametros) : null),
+    () => (orc ? montarResumo(orc.itens, orc.percentualInstalacao, precoDe, parametros, orc.desconto ?? "") : null),
     [orc, precoDe, parametros],
   );
+
+  useEffect(() => {
+    resumoRef.current = resumo;
+  }, [resumo]);
+
+  // A sincronização em segundo plano pode ter aplicado o número oficial ou substituído o rascunho por causa de um
+  // conflito: a tela acompanha a base local, sem apagar o que a pessoa está digitando.
+  const versaoLocal = useVersaoLocal();
+  useEffect(() => {
+    const o = atual.current;
+    if (!o) return;
+    const salvo = lerRascunho(o.idLocal);
+    if (!salvo) return;
+    if (sujo.current) {
+      // Digitando agora: só os dados do servidor entram, para o próximo salvamento partir da versão certa.
+      if (salvo.idServidor === o.idServidor && salvo.versao === o.versao) return;
+      const fundido: OrcamentoLocal = {
+        ...o,
+        idServidor: salvo.idServidor,
+        versao: salvo.versao,
+        numeroFormatado: salvo.numeroFormatado,
+        servidor: salvo.servidor,
+        itens: o.itens.map((it) => ({ ...it, idServidor: salvo.itens.find((x) => x.idLocal === it.idLocal)?.idServidor ?? it.idServidor })),
+      };
+      atual.current = fundido;
+      setOrc(fundido);
+      return;
+    }
+    if (salvo.versao !== o.versao || salvo.idServidor !== o.idServidor || salvo.sincronizado !== o.sincronizado || salvo.status !== o.status || salvo.ultimaAlteracao !== o.ultimaAlteracao) {
+      atual.current = salvo;
+      setOrc(salvo);
+    }
+  }, [versaoLocal]);
 
   if (carga.estado === "carregando") return <p className="splash">Carregando...</p>;
   if (carga.estado === "naoEncontrado" || !orc || !resumo) {
@@ -335,13 +360,18 @@ export default function EditorOrcamento({ referencia }: { referencia: string }) 
   if (!p.ok) errosCampos.percentualInstalacao = p.mensagem;
   const v = lerValidade(orc.validadeDias);
   if (!v.ok) errosCampos.validadeDias = v.mensagem;
+  if (resumo.descontoErro) errosCampos.desconto = resumo.descontoErro;
 
   const dados: DadosCampos = {
     clienteId: orc.clienteId,
     descricao: orc.descricao,
     percentualInstalacao: orc.percentualInstalacao,
     validadeDias: orc.validadeDias,
+    desconto: orc.desconto ?? "",
+    formaPagamento: orc.formaPagamento ?? null,
+    solicitarNf: orc.solicitarNf === true,
   };
+  const tipoDoc = tipoDocumentoDe(orc.clienteId, catalogo?.clientes ?? []);
 
   return (
     <>
@@ -351,7 +381,7 @@ export default function EditorOrcamento({ referencia }: { referencia: string }) 
         </h2>
         <div className="pills">
           <span className={`pill ${leitura ? "p-blue" : "p-ok"}`}>{ROTULO_STATUS[orc.status]}</span>
-          {!orc.sincronizado && <span className="pill p-warn">{MSG_ORC.aguardando}</span>}
+          <MarcaPendente visivel={!orc.sincronizado} />
         </div>
       </div>
       {!online && !leitura && (
@@ -392,6 +422,9 @@ export default function EditorOrcamento({ referencia }: { referencia: string }) 
       <Link href={`/sistema/orcamentos/${orc.idLocal}/proposta`} className="btn ghost block">
         Ver proposta
       </Link>
+      {leitura && orc.status !== "RECUSADO" && orc.idServidor !== undefined && (
+        <SolicitarNotaRemota key={`${orc.idServidor}-${tipoDoc ?? ""}`} idServidor={orc.idServidor} inicial={orc.servidor?.solicitarNf ?? orc.solicitarNf} tipoDocumento={tipoDoc} />
+      )}
       <CamposOrcamento
         dados={dados}
         erros={errosCampos}

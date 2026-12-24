@@ -165,18 +165,23 @@ describe("Rascunho local e sincronização (CA-5, CA-6)", () => {
     expect(pedidos.filter((p) => p.metodo === "POST")).toHaveLength(1);
   });
 
-  it("conflito de versão avisa e mantém as alterações", async () => {
+  it("conflito de versão reenvia pela fila, avisa e mantém as alterações (FR-025)", async () => {
     const o = semear({ idServidor: 41, versao: 1, numeroFormatado: "#0148" });
-    let n = 0;
     servidorFalso({
       rotas: [
         {
           metodo: "PUT",
           caminho: /orcamentos\/41$/,
-          responder: () =>
-            ++n === 1
-              ? { status: 409, corpo: { mensagem: "O orçamento foi alterado em outro aparelho.", dados: dto({ versao: 4 }) } }
-              : { status: 200, corpo: { dados: dto({ versao: 5 }) } },
+          responder: () => ({ status: 409, corpo: { mensagem: "O orçamento foi alterado em outro aparelho.", dados: dto({ versao: 4 }) } }),
+        },
+        {
+          metodo: "POST",
+          caminho: /sincronizacao\/operacoes$/,
+          responder: (corpo) => {
+            const op = (corpo as { operacoes: { chave: string }[] }).operacoes[0];
+            const resultado = { chave: op.chave, resultado: "APLICADA_COM_AVISO", orcamentoId: 41, numeroFormatado: "#0148", versao: 5, valorTotal: "996.36", totalMudou: false, mensagem: "Esta alteração substituiu uma mais antiga feita em outro aparelho.", orcamento: dto({ versao: 5 }), clienteId: null };
+            return { status: 200, corpo: { dados: [resultado] } };
+          },
         },
       ],
     });

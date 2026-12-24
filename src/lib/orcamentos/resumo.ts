@@ -1,5 +1,5 @@
 import { lerMedidaCalc, lerQuantidadeCalc } from "@/lib/calculadora/entrada";
-import { calcularOrcamento, calcularVidro, type ResultadoOrcamento } from "./calculo";
+import { calcularOrcamento, calcularVidro, lerDesconto, subtotalOrcamento, type ResultadoOrcamento } from "./calculo";
 import { calcularEsquadria, resolverParametros, type ResultadoEsquadria } from "./calculoEsquadria";
 import { lerPercentual } from "./entrada";
 import { MSG_PARAMETROS, type Parametros } from "./parametros";
@@ -27,6 +27,8 @@ export type Resumo = {
   itens: ItemResumo[];
   totais: ResultadoOrcamento;
   percentualValido: boolean;
+  /** Mensagem quando o desconto digitado está fora da faixa (HU-30); nulo quando vale. */
+  descontoErro: string | null;
   /** Todos os itens prontos e percentual válido: o orçamento pode ser enviado ao servidor. */
   completo: boolean;
 };
@@ -41,6 +43,7 @@ export function montarResumo(
   percentualTexto: string,
   precoDe: (materialId: number | null) => string | null,
   parametros: Parametros | null = null,
+  descontoTexto = "",
 ): Resumo {
   const prontos: { area: string; valor: string }[] = [];
   const linhas = itens.map<ItemResumo>((it) => {
@@ -95,10 +98,14 @@ export function montarResumo(
     };
   });
   const p = lerPercentual(percentualTexto);
+  const percentual = p.ok ? p.valor : "0.00";
+  const semDesconto = calcularOrcamento(prontos, percentual);
+  const d = lerDesconto(descontoTexto, subtotalOrcamento(semDesconto.valorItens, semDesconto.instalacao));
   return {
     itens: linhas,
-    totais: calcularOrcamento(prontos, p.ok ? p.valor : "0.00"),
+    totais: d.ok ? calcularOrcamento(prontos, percentual, d.valor) : semDesconto,
     percentualValido: p.ok,
-    completo: p.ok && linhas.length > 0 && linhas.every((i) => i.valor !== null),
+    descontoErro: d.ok ? null : d.mensagem,
+    completo: p.ok && d.ok && linhas.length > 0 && linhas.every((i) => i.valor !== null),
   };
 }

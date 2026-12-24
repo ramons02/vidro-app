@@ -22,6 +22,8 @@ function iniciais(l?: LinhaAluminio): EntradaLinha {
     precoMetro: l ? paraCampo(l.precoMetro) : "",
     trespasseCm: l ? paraCampo(l.trespasseCm) : "",
     descontoAlturaCm: l ? paraCampo(l.descontoAlturaCm) : "",
+    descontoVidroLarguraCm: l?.descontoVidroLarguraCm ? paraCampo(l.descontoVidroLarguraCm) : "",
+    descontoVidroAlturaCm: l?.descontoVidroAlturaCm ? paraCampo(l.descontoVidroAlturaCm) : "",
   };
 }
 
@@ -29,6 +31,8 @@ const CAMPOS: { campo: Exclude<CampoLinha, "nome">; rotulo: string }[] = [
   { campo: "precoMetro", rotulo: "Preço por metro (R$)" },
   { campo: "trespasseCm", rotulo: "Trespasse entre folhas (cm)" },
   { campo: "descontoAlturaCm", rotulo: "Desconto na altura da folha (cm)" },
+  { campo: "descontoVidroLarguraCm", rotulo: "Desconto do vidro na largura da folha (cm)" },
+  { campo: "descontoVidroAlturaCm", rotulo: "Desconto do vidro na altura da folha (cm)" },
 ];
 
 /** Formulário de linha: cadastro (sem `linha`) ou edição. `existentes` serve só para explicar nome repetido de linha inativa. */
@@ -63,7 +67,11 @@ export default function FormularioLinha({
     }
     emEnvio.current = true;
     setEnviando(true);
-    const r = linha ? await editarLinha(linha.id, v.dados) : await criarLinha(v.dados);
+    // Campo de folga esvaziado numa edição apaga o valor guardado (nulo); em linha nova o campo simplesmente não vai.
+    const dados = { ...v.dados };
+    if (linha?.descontoVidroLarguraCm && dados.descontoVidroLarguraCm === undefined) dados.descontoVidroLarguraCm = null;
+    if (linha?.descontoVidroAlturaCm && dados.descontoVidroAlturaCm === undefined) dados.descontoVidroAlturaCm = null;
+    const r = linha ? await editarLinha(linha.id, dados) : await criarLinha(dados);
     if (r.ok) {
       onSalvo(r.dados, r.mensagem);
       return;

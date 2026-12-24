@@ -111,7 +111,7 @@ export default function TrocarSenha() {
             onClick={() => void cancelar()}
             disabled={saindo}
           >
-            ← Cancelar e sair{perfil ? ` (${perfil.email})` : ""}
+            ← Cancelar e sair{perfil?.email ? ` (${perfil.email})` : ""}
           </button>
         </form>
       </div>

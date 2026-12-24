@@ -18,6 +18,8 @@ import {
 } from "@/lib/materiais/api";
 import { textoDaFalha } from "@/lib/recurso";
 import { useOnline } from "@/lib/useOnline";
+import Fornecedores from "./fornecedores/Fornecedores";
+import ExigeConexao from "./offline/ExigeConexao";
 import MaterialForm from "./MaterialForm";
 
 type Painel = { tipo: "novo" } | { tipo: "detalhe" | "editar"; id: number } | null;
@@ -93,6 +95,14 @@ function Detalhe({
         <dd>{ROTULO_UNIDADE[material.unidade]}</dd>
         <dt>Preço</dt>
         <dd>{formatarPreco(material.preco)}</dd>
+        <dt>Fornecedor</dt>
+        <dd>
+          {material.fornecedorNome
+            ? material.fornecedorAtivo === false
+              ? `${material.fornecedorNome} (inativo)`
+              : material.fornecedorNome
+            : "Sem fornecedor"}
+        </dd>
       </dl>
       {!online && !aviso && (
         <div className="aviso" role="status">
@@ -160,8 +170,40 @@ function Detalhe({
   );
 }
 
-/** Tela Materiais: lista com busca e filtro, cadastro, edição de preço, inativar e remover. */
+/** Tela Materiais: duas seções, Materiais e Fornecedores (HU-21). */
 export default function Materiais() {
+  const [secao, setSecao] = useState<"materiais" | "fornecedores">("materiais");
+  return (
+    <>
+      <h2>Materiais</h2>
+      <p className="sub">{secao === "materiais" ? "Preços usados nos orçamentos" : "Quem fornece e em quanto tempo"}</p>
+      <div className="abas" role="tablist" aria-label="Seções de materiais">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={secao === "materiais"}
+          className={secao === "materiais" ? "on" : ""}
+          onClick={() => setSecao("materiais")}
+        >
+          Materiais
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={secao === "fornecedores"}
+          className={secao === "fornecedores" ? "on" : ""}
+          onClick={() => setSecao("fornecedores")}
+        >
+          Fornecedores
+        </button>
+      </div>
+      {secao === "materiais" ? <SecaoMateriais /> : <ExigeConexao><Fornecedores /></ExigeConexao>}
+    </>
+  );
+}
+
+/** Seção Materiais: lista com busca e filtro, cadastro, edição de preço, inativar e remover. */
+function SecaoMateriais() {
   const online = useOnline();
   const [lista, setLista] = useState<Material[] | null>(null);
   const [falha, setFalha] = useState<{ rede: boolean; texto: string } | null>(null);
@@ -205,9 +247,6 @@ export default function Materiais() {
 
   return (
     <>
-      <h2>Materiais</h2>
-      <p className="sub">Preços usados nos orçamentos</p>
-
       {!online && (
         <div className="aviso" role="status">
           {lista ? MSG_MATERIAIS.semConexao : MSG_MATERIAIS.semConexaoLista}

@@ -15,7 +15,7 @@ function responder(status: number, corpo: unknown) {
   );
 }
 
-const FORM = { nome: " Maria ", telefone: "(31) 98822-1010", email: "", endereco: " ", cidade: "BH" };
+const FORM = { nome: " Maria ", telefone: "(31) 98822-1010", email: "", endereco: " ", cidade: "BH", documento: "", numero: "", bairro: "", uf: "", cep: "" };
 
 beforeEach(() => {
   vi.spyOn(sessao, "obterToken").mockReturnValue("jwt");
@@ -43,6 +43,11 @@ describe("cliente da API de clientes", () => {
       email: null,
       endereco: null,
       cidade: "BH",
+      documento: null,
+      numero: null,
+      bairro: null,
+      uf: null,
+      cep: null,
     });
   });
 

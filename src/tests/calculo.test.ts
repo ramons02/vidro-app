@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calcularOrcamento, calcularVidro } from "@/lib/orcamentos/calculo";
+import { calcularOrcamento, calcularVidro, lerDesconto, MSG_DESCONTO } from "@/lib/orcamentos/calculo";
 import vetores from "./fixtures/vetores-calculo.json";
 
 describe("calcularVidro com os vetores compartilhados", () => {
@@ -35,6 +35,7 @@ describe("calcularOrcamento com os vetores compartilhados", () => {
       areaTotalExibicao: c.areaTotalExibicao,
       valorItens: c.valorItens,
       instalacao: c.instalacao,
+      desconto: "0.00",
       total: c.total,
     });
   });
@@ -61,6 +62,7 @@ describe("calcularOrcamento com os vetores compartilhados", () => {
       areaTotalExibicao: "0.00",
       valorItens: "0.00",
       instalacao: "0.00",
+      desconto: "0.00",
       total: "0.00",
     });
   });
@@ -68,5 +70,28 @@ describe("calcularOrcamento com os vetores compartilhados", () => {
   it("devolve texto decimal, nunca número", () => {
     const r = calcularOrcamento([{ area: "2.2800", valor: "866.40" }], "15.00");
     for (const v of Object.values(r)) expect(typeof v).toBe("string");
+  });
+});
+
+// Mesmos vetores de `DescontoCalculoTest` na API (HU-30, SC-002).
+describe("total com desconto", () => {
+  const itens = [{ area: "2.2800", valor: "866.40" }];
+  it.each([
+    ["sem desconto", "0.00", "996.36"],
+    ["R$ 100,00", "100.00", "896.36"],
+    ["centavos", "0.01", "996.35"],
+    ["igual ao subtotal", "996.36", "0.00"],
+  ])("%s", (_n, desconto, total) => {
+    const r = calcularOrcamento(itens, "15.00", desconto);
+    expect(r.desconto).toBe(desconto);
+    expect(r.total).toBe(total);
+  });
+
+  it("lê o desconto dentro e fora da faixa", () => {
+    expect(lerDesconto("", "996.36")).toEqual({ ok: true, valor: "0.00" });
+    expect(lerDesconto("100", "996.36")).toEqual({ ok: true, valor: "100.00" });
+    expect(lerDesconto("100,5", "996.36")).toEqual({ ok: true, valor: "100.50" });
+    expect(lerDesconto("996,36", "996.36")).toEqual({ ok: true, valor: "996.36" });
+    for (const t of ["996,37", "-1", "1,234", "abc"]) expect(lerDesconto(t, "996.36")).toEqual({ ok: false, mensagem: MSG_DESCONTO });
   });
 });

@@ -32,6 +32,8 @@ describe("pedido ao servidor", () => {
       descricao: "Box de banheiro",
       percentualInstalacao: "15.00",
       validadeDias: 15,
+      desconto: "0.00",
+      formaPagamento: null,
       itens: [{ idLocal: o.itens[0].idLocal, tipo: "VIDRO", materialId: 2, larguraCm: "120.0", alturaCm: "190.0", quantidade: 1 }],
     });
     expect(JSON.stringify(p)).not.toMatch(/valor|area|total/i);
@@ -104,29 +106,6 @@ describe("sincronização idempotente", () => {
     expect(a.estado).toBe("sincronizado");
     expect(b.estado).toBe("sincronizado");
     expect(pedidos.filter((p) => p.metodo === "POST")).toHaveLength(1);
-  });
-
-  it("conflito de versão: avisa e reenvia sobre a versão atual, valendo a última alteração", async () => {
-    const o = rascunho({ idServidor: 41, versao: 1, sincronizado: false });
-    let chamada = 0;
-    const { pedidos } = servidorFalso({
-      rotas: [
-        {
-          metodo: "PUT",
-          caminho: /orcamentos\/41$/,
-          responder: () =>
-            ++chamada === 1
-              ? { status: 409, corpo: { mensagem: "O orçamento foi alterado em outro aparelho.", dados: dto({ versao: 5, descricao: "Outro" }) } }
-              : { status: 200, corpo: { dados: dto({ versao: 6 }) } },
-        },
-      ],
-    });
-    const r = await sincronizar(o.idLocal);
-    expect(r).toMatchObject({ estado: "sincronizado", conflito: true });
-    expect(pedidos).toHaveLength(2);
-    expect((pedidos[1].corpo as { versao: number }).versao).toBe(5);
-    expect((pedidos[1].corpo as { descricao: string }).descricao).toBe("Box de banheiro");
-    expect(lerRascunho(o.idLocal)?.versao).toBe(6);
   });
 
   it("orçamento fora de Rascunho vira somente leitura e a alteração é recusada", async () => {

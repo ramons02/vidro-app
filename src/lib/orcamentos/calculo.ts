@@ -1,4 +1,5 @@
 import Decimal from "decimal.js";
+import { lerDecimal } from "@/lib/decimal";
 
 /** Decimal exato com arredondamento HALF_UP, igual ao `BigDecimal` com `RoundingMode.HALF_UP` da API. */
 const D = Decimal.clone({ precision: 40, rounding: Decimal.ROUND_HALF_UP });
@@ -54,14 +55,17 @@ export type ResultadoOrcamento = {
   areaTotalExibicao: string;
   valorItens: string;
   instalacao: string;
+  /** Desconto em R$ com 2 casas (HU-30); "0.00" quando não há. */
+  desconto: string;
   total: string;
 };
 
 /**
  * Totais do orçamento (HU-11), idênticos aos da API: soma das áreas e dos valores dos itens (já arredondados),
- * instalação = round2(valorItens x percentual / 100) e total = valorItens + instalação, sem novo arredondamento.
+ * instalação = round2(valorItens x percentual / 100) e total = valorItens + instalação - desconto, sem novo arredondamento.
+ * O desconto (HU-30) já vem validado por `lerDesconto`; o padrão é "0.00".
  */
-export function calcularOrcamento(itens: ItemCalculado[], percentual: string): ResultadoOrcamento {
+export function calcularOrcamento(itens: ItemCalculado[], percentual: string, desconto = "0.00"): ResultadoOrcamento {
   let area = new D(0);
   let valores = new D(0);
   for (const i of itens) {
@@ -76,11 +80,32 @@ export function calcularOrcamento(itens: ItemCalculado[], percentual: string): R
     areaTotalExibicao: arredondar(new D(areaTotal), 2),
     valorItens,
     instalacao,
-    total: arredondar(new D(valorItens).plus(new D(instalacao)), 2),
+    desconto: arredondar(new D(desconto), 2),
+    total: arredondar(new D(valorItens).plus(new D(instalacao)).minus(new D(desconto)), 2),
   };
 }
 
 /** Área de 4 casas arredondada a 2 casas (HALF_UP) para exibir, por exemplo "2.2800" vira "2.28". */
 export function areaParaExibicao(area4: string): string {
   return arredondar(new D(area4), 2);
+}
+
+export const MSG_DESCONTO = "O desconto deve ficar entre R$ 0,00 e o valor do orçamento.";
+
+/** Valor do orçamento antes do desconto: itens mais instalação. */
+export function subtotalOrcamento(valorItens: string, instalacao: string): string {
+  return arredondar(new D(valorItens).plus(new D(instalacao)), 2);
+}
+
+/**
+ * Lê o desconto digitado (HU-30, FR-007): vazio vale "0.00"; negativo, com mais de 2 casas ou maior que o subtotal
+ * (itens mais instalação) é recusado. Igual ao subtotal é aceito (total zero).
+ */
+export function lerDesconto(texto: string, subtotal: string): { ok: true; valor: string } | { ok: false; mensagem: string } {
+  const t = texto.trim();
+  if (t === "") return { ok: true, valor: "0.00" };
+  const r = lerDecimal(t, { casas: 2, pontoDecimal: true });
+  if (!r.ok) return { ok: false, mensagem: MSG_DESCONTO };
+  if (new D(r.valor).greaterThan(new D(subtotal))) return { ok: false, mensagem: MSG_DESCONTO };
+  return { ok: true, valor: r.valor };
 }

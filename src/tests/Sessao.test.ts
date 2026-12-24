@@ -18,7 +18,9 @@ describe("sessão", () => {
   it("mantém o token só em memória e o perfil no armazenamento local", () => {
     iniciarSessao(dto);
     expect(obterToken()).toBe("jwt");
-    expect(window.localStorage.getItem("av_perfil")).toContain("ana@exemplo.com.br");
+    expect(window.localStorage.getItem("av_perfil")).toContain("Ana");
+    // HU-32, FR-016: o e-mail não fica no aparelho.
+    expect(window.localStorage.getItem("av_perfil")).not.toContain("ana@exemplo.com.br");
     expect(JSON.stringify(window.localStorage)).not.toContain("jwt");
   });
 

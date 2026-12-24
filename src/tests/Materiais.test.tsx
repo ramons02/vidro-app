@@ -152,7 +152,7 @@ describe("Materiais: remover, inativar e reativar", () => {
     await u.selectOptions(screen.getByLabelText("Categoria"), "VIDRO");
     await u.type(screen.getByLabelText(/Preço/), "380,00");
     await u.click(screen.getByRole("button", { name: "Salvar" }));
-    await waitFor(() => expect(criar).toHaveBeenCalledWith({ nome: "Vidro novo", categoria: "VIDRO", unidade: "M2", preco: "380.00" }));
+    await waitFor(() => expect(criar).toHaveBeenCalledWith({ nome: "Vidro novo", categoria: "VIDRO", unidade: "M2", preco: "380.00", espessuraMm: null, temperado: false }));
     await waitFor(() => expect(api.listarMateriais).toHaveBeenCalledTimes(2));
   });
 });

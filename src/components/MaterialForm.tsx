@@ -15,10 +15,19 @@ import {
   type Unidade,
 } from "@/lib/materiais/api";
 import { textoDaFalha } from "@/lib/recurso";
+import FornecedorSelect from "./fornecedores/FornecedorSelect";
 
-type Campo = "nome" | "categoria" | "unidade" | "preco";
+type Campo = "nome" | "categoria" | "unidade" | "preco" | "espessuraMm";
 type Erros = Partial<Record<Campo, string>>;
-type Dados = { nome: string; categoria: Categoria | ""; unidade: Unidade | ""; preco: string };
+type Dados = {
+  nome: string;
+  categoria: Categoria | "";
+  unidade: Unidade | "";
+  preco: string;
+  espessura: string;
+  temperado: boolean;
+  fornecedorId?: number | null;
+};
 
 function iniciais(m?: Material): Dados {
   return {
@@ -26,6 +35,9 @@ function iniciais(m?: Material): Dados {
     categoria: m?.categoria ?? "",
     unidade: m?.unidade ?? "",
     preco: m ? precoParaCampo(m.preco) : "",
+    espessura: m?.espessuraMm ? String(m.espessuraMm) : "",
+    temperado: m?.temperado ?? false,
+    fornecedorId: m?.fornecedorId ?? null,
   };
 }
 
@@ -41,6 +53,10 @@ export function validarMaterial(f: Dados): Erros {
   }
   const p = parsePreco(f.preco);
   if (!p.ok) e.preco = p.mensagem;
+  if (f.categoria === "VIDRO" && f.espessura.trim() !== "") {
+    const n = /^\d{1,3}$/.test(f.espessura.trim()) ? Number(f.espessura.trim()) : 0;
+    if (n < 2 || n > 30) e.espessuraMm = MSG_MATERIAIS.espessura;
+  }
   return e;
 }
 
@@ -86,7 +102,18 @@ export default function MaterialForm({
     }
     const p = parsePreco(f.preco);
     if (!p.ok || f.categoria === "" || f.unidade === "") return;
-    const dados = { nome: f.nome, categoria: f.categoria, unidade: f.unidade, preco: p.valor };
+    const vidro =
+      f.categoria === "VIDRO"
+        ? { espessuraMm: f.espessura.trim() === "" ? null : Number(f.espessura.trim()), temperado: f.temperado }
+        : {};
+    // Só envia o fornecedor quando há escolha ou um vínculo a desfazer (nulo).
+    const forn =
+      f.fornecedorId != null
+        ? { fornecedorId: f.fornecedorId }
+        : material?.fornecedorId
+          ? { fornecedorId: null }
+          : {};
+    const dados = { nome: f.nome, categoria: f.categoria, unidade: f.unidade, preco: p.valor, ...vidro, ...forn };
     emEnvio.current = true;
     setEnviando(true);
     const r = material ? await editarMaterial(material.id, dados) : await criarMaterial(dados);
@@ -100,7 +127,7 @@ export default function MaterialForm({
     const porCampo: Erros = {};
     for (const x of r.erros) {
       const c = x.campo as Campo;
-      if (["nome", "categoria", "unidade", "preco"].includes(c) && !porCampo[c]) porCampo[c] = x.mensagem;
+      if (["nome", "categoria", "unidade", "preco", "espessuraMm"].includes(c) && !porCampo[c]) porCampo[c] = x.mensagem;
     }
     if (Object.keys(porCampo).length > 0) setErros(porCampo);
     else setGeral(textoDaFalha(r));
@@ -194,6 +221,37 @@ export default function MaterialForm({
         />
         {erro("preco")}
       </div>
+      {f.categoria === "VIDRO" && (
+        <>
+          <div className="campo">
+            <label htmlFor={`${id}-espessura`}>Espessura (mm)</label>
+            <input
+              id={`${id}-espessura`}
+              className="f"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={2}
+              value={f.espessura}
+              onChange={(e) => setF({ ...f, espessura: e.target.value.replace(/\D/g, "") })}
+              {...liga("espessuraMm")}
+            />
+            {erro("espessuraMm")}
+          </div>
+          <label className="campo-check">
+            <input type="checkbox" checked={f.temperado} onChange={(e) => setF({ ...f, temperado: e.target.checked })} />
+            Temperado
+          </label>
+        </>
+      )}
+      <FornecedorSelect
+        valor={f.fornecedorId ?? null}
+        atual={
+          material?.fornecedorId && material.fornecedorNome
+            ? { id: material.fornecedorId, nome: material.fornecedorNome, ativo: material.fornecedorAtivo !== false }
+            : null
+        }
+        onChange={(fornecedorId) => setF({ ...f, fornecedorId })}
+      />
       {geral && (
         <div className="erro" role="alert">
           {geral}

@@ -20,7 +20,7 @@ function medida(texto: string, campo: "largura" | "altura"): string {
 export function propostaDoRascunho(o: OrcamentoLocal, materiais: Material[], parametros: Parametros | null, validoAte?: string): PropostaView {
   const srv = o.sincronizado && o.servidor && o.servidor.itens.length === o.itens.length ? o.servidor : null;
   const precoDe = (id: number | null) => (id === null ? null : (materiais.find((m) => m.id === id)?.preco ?? null));
-  const resumo = montarResumo(o.itens, o.percentualInstalacao, precoDe, parametros);
+  const resumo = montarResumo(o.itens, o.percentualInstalacao, precoDe, parametros, o.desconto ?? "");
   const itens: ItemProposta[] = [];
   o.itens.forEach((item, i) => {
     const doServidor = srv ? srv.itens[i] : null;
@@ -51,6 +51,8 @@ export function propostaDoRascunho(o: OrcamentoLocal, materiais: Material[], par
     valorItens: srv ? srv.valorItens : resumo.totais.valorItens,
     percentualInstalacao: srv ? srv.percentualInstalacao : p.ok ? p.valor : "0.00",
     valorInstalacao: srv ? srv.valorInstalacao : resumo.totais.instalacao,
+    desconto: srv ? (srv.desconto ?? "0.00") : resumo.totais.desconto,
+    formaPagamento: srv ? (srv.formaPagamento ?? null) : (o.formaPagamento ?? null),
     valorTotal: srv ? srv.valorTotal : resumo.totais.total,
   };
 }

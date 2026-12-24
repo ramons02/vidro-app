@@ -65,3 +65,19 @@ export async function conferirSemRolagemHorizontal(page: Page) {
   expect(m.doc).toBeLessThanOrEqual(m.janela);
   expect(m.corpo).toBeLessThanOrEqual(m.janela);
 }
+
+/** API falsa do Início (HU-23) para os testes que passam pela tela inicial sem interesse no resumo: tudo zerado. */
+export async function simularInicioVazio(page: Page) {
+  await page.route("**/api/inicio", (rota) =>
+    rota.fulfill(
+      respostaOk("Resumo carregado.", {
+        usuarioNome: EU.nome,
+        mesReferencia: "2026-12",
+        indicadores: { aprovadoNoMes: "0.00", orcamentosAbertos: 0, aReceber: "0.00", obrasEmAndamento: 0 },
+        ultimosOrcamentos: [],
+        proximosCompromissos: [],
+        geradoEm: new Date().toISOString(),
+      }),
+    ),
+  );
+}

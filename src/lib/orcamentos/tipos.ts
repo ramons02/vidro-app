@@ -1,3 +1,5 @@
+import type { FormaPagamento } from "./pagamento";
+
 export type StatusOrcamento = "RASCUNHO" | "ENVIADO" | "APROVADO" | "RECUSADO";
 
 export type TipoItem = "VIDRO" | "ESQUADRIA";
@@ -81,6 +83,13 @@ export type OrcamentoDTO = {
   valorItens: string;
   valorInstalacao: string;
   valorTotal: string;
+  /** Desconto em R$ (HU-30). Ausente em respostas de versões anteriores da API: vale "0.00". */
+  desconto?: string;
+  formaPagamento?: FormaPagamento | null;
+  /** Só em orçamento aprovado. */
+  dataConclusao?: string | null;
+  /** Pedido de nota fiscal (HU-29). Ausente em respostas de versões anteriores da API: vale falso. */
+  solicitarNf?: boolean;
   versao: number;
   atualizadoEm: string;
   congeladoEm: string | null;
@@ -98,15 +107,44 @@ export type OrcamentoLocal = {
   numeroFormatado?: string;
   status: StatusOrcamento;
   clienteId: number | null;
+  /** Cliente cadastrado sem conexão e ainda não enviado: o `clienteId` é o temporário (negativo) dele (HU-22, FR-026). */
+  clienteIdLocal?: string;
   clienteNome: string;
   descricao: string;
   /** Texto do campo, por exemplo "15". */
   percentualInstalacao: string;
   validadeDias: string;
+  /** Desconto em reais como digitado (HU-30); vazio vale zero. */
+  desconto?: string;
+  formaPagamento?: FormaPagamento | null;
+  /** Pedido de nota fiscal (HU-29); sem valor vale falso até um cliente ser escolhido. */
+  solicitarNf?: boolean;
   itens: ItemLocal[];
   /** Falso enquanto houver alteração que o servidor ainda não confirmou. */
   sincronizado: boolean;
   ultimaAlteracao: string;
+  /** Total calculado no aparelho na última edição, para avisar se o servidor recalcular diferente (FR-019). */
+  valorTotalPrevia?: string;
   /** Última resposta do servidor: seus valores prevalecem enquanto não houver alteração local. */
   servidor?: OrcamentoDTO;
 };
+
+/** Linha da lista de orçamentos devolvida pela API (HU-15). O valor é texto com ponto. */
+export type ResumoOrcamento = {
+  id: number | null;
+  idLocal: string;
+  numero: number | null;
+  numeroFormatado: string | null;
+  clienteNome: string;
+  descricao: string;
+  valorTotal: string | null;
+  status: StatusOrcamento;
+  enviadoEm: string | null;
+  decididoEm: string | null;
+  assinado: boolean;
+  atualizadoEm: string;
+  /** Verdadeiro só nos rascunhos criados offline que ainda não chegaram ao servidor. */
+  local?: boolean;
+};
+
+export type PaginaResumos = { itens: ResumoOrcamento[]; pagina: number; tamanho: number; total: number };

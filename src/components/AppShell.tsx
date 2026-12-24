@@ -3,10 +3,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Icone, { type NomeIcone } from "./Icone";
+import AvisoConexao from "./offline/AvisoConexao";
+import BotaoNovoOrcamento from "./inicio/BotaoNovoOrcamento";
+import AvisoConflito from "./offline/AvisoConflito";
+import { sincronizarAgora, totalPendente } from "@/lib/offline/sincronizacao";
 import {
   AVISO_SAIDA_ADIADA,
   limparNotificacao,
-  rascunhosPendentes,
   sair,
   useSessao,
 } from "@/lib/auth/sessao";
@@ -37,12 +40,21 @@ const TITULOS: Record<string, string> = {
   "/sistema/tipologias": "Tipologias",
   "/sistema/tipologias/nova": "Tipologias",
   "/sistema/usuarios": "Usuários",
+  "/sistema/agenda": "Agenda",
+  "/sistema/financeiro": "Financeiro",
+  "/sistema/estoque": "Estoque",
+  "/sistema/compras": "Lista de compras",
+  "/sistema/documentos": "Contratos e recibos",
+  "/sistema/vidracaria": "Dados da vidraçaria",
+  "/sistema/privacidade": "Privacidade",
+  "/sistema/orcamentos": "Orçamentos",
   "/sistema/orcamentos/novo": "Novo orçamento",
 };
 
 function tituloDa(caminho: string): string {
   if (TITULOS[caminho]) return TITULOS[caminho];
   if (caminho.endsWith("/proposta")) return "Proposta";
+  if (caminho.endsWith("/relatorio")) return "Relatório";
   if (caminho.startsWith("/sistema/orcamentos/")) return "Orçamento";
   return "Início";
 }
@@ -93,10 +105,18 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   if (!perfil) return null;
 
   async function pedirSaida() {
-    const pendentes = rascunhosPendentes();
-    if (pendentes > 0 && confirmando === 0) {
-      setConfirmando(pendentes);
-      return;
+    // Com conexão, tenta enviar o que está na fila antes de sair; com pendências que sobrarem, pede confirmação (HU-22).
+    if (confirmando === 0) {
+      if (navigator.onLine && totalPendente() > 0) {
+        setSaindo(true);
+        await sincronizarAgora();
+        setSaindo(false);
+      }
+      const pendentes = totalPendente();
+      if (pendentes > 0) {
+        setConfirmando(pendentes);
+        return;
+      }
     }
     setSaindo(true);
     await sair();
@@ -124,7 +144,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           {menu && (
             <div className="menu" role="menu">
               <b>{perfil.nome}</b>
-              <span>{perfil.email}</span>
+              {perfil.email && <span>{perfil.email}</span>}
               <span className="pill">Administrador</span>
               {!navigator.onLine && (
                 <span className="menu-aviso">
@@ -145,12 +165,15 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           )}
         </header>
+        <AvisoConexao />
+        <AvisoConflito />
         {semRede && (
           <div className="aviso aviso-topo" role="status">
             Sem conexão. Você segue com a sessão guardada neste aparelho.
           </div>
         )}
         <main className="content">{children}</main>
+        <BotaoNovoOrcamento />
         {notificacao && (
           <div className="toast" role="status">
             {notificacao}

@@ -1,3 +1,4 @@
+import { gravarItem, lerItem } from "@/lib/offline/db";
 import { executarRecurso } from "@/lib/recurso";
 import type { LinhaAluminio } from "@/lib/linhas/tipos";
 import { ordenarPorNome } from "@/lib/clientes/normalizarBusca";
@@ -8,9 +9,8 @@ import type { EsquadriaLocal } from "./tipos";
 /**
  * Parâmetros da esquadria para calcular sem conexão (HU-12, FR-014): tipologias de alumínio, linhas e cores,
  * guardados no aparelho. Tipologias e linhas usam a cópia da biblioteca (HU-08); as cores têm cópia própria.
- * Enquanto a base offline completa (HU-22) não existe, tudo fica no armazenamento do navegador.
+ * Tudo fica na base local do aparelho (IndexedDB, HU-22).
  */
-const CHAVE_CORES = "vidro-offline:cores";
 
 export type Cor = { id: number; nome: string };
 
@@ -40,20 +40,11 @@ export const MSG_PARAMETROS = {
 type CopiaCores = { cores: Cor[]; atualizadoEm: string };
 
 function lerCores(): Cor[] | null {
-  try {
-    const bruto = window.localStorage.getItem(CHAVE_CORES);
-    return bruto ? (JSON.parse(bruto) as CopiaCores).cores : null;
-  } catch {
-    return null;
-  }
+  return lerItem<CopiaCores>("cores", "lista")?.cores ?? null;
 }
 
 function gravarCores(cores: Cor[]) {
-  try {
-    window.localStorage.setItem(CHAVE_CORES, JSON.stringify({ cores, atualizadoEm: new Date().toISOString() } satisfies CopiaCores));
-  } catch {
-    // Sem espaço ou armazenamento bloqueado: segue com os dados em memória.
-  }
+  gravarItem("cores", "lista", { cores, atualizadoEm: new Date().toISOString() } satisfies CopiaCores);
 }
 
 async function carregarCores(): Promise<{ estado: "ok"; cores: Cor[] | null } | { estado: "sessao" }> {

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import RegistrarServiceWorker from "@/components/offline/RegistrarServiceWorker";
 import SessaoGuarda from "@/components/SessaoGuarda";
 import "./sistema.css";
+import "./inicio.css";
 
 export const metadata: Metadata = {
   title: "Sistema | Arte Vidros",
@@ -13,6 +15,7 @@ export default function SistemaLayout({ children }: { children: React.ReactNode 
   // o restante da página ser montado na hora, sem bloquear a geração estática das demais telas.
   return (
     <Suspense fallback={null}>
+      <RegistrarServiceWorker />
       <SessaoGuarda>{children}</SessaoGuarda>
     </Suspense>
   );

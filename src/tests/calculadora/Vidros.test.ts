@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as sessao from "@/lib/auth/sessao";
+import { lerItem } from "@/lib/offline/db";
 import { carregarVidros, filtrarVidros, formatarDataLocal } from "@/lib/calculadora/vidros";
 import { MATERIAIS, mat } from "./apoio";
 
@@ -25,7 +26,7 @@ describe("carga dos vidros", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ sucesso: true, mensagem: "", dados: MATERIAIS }), { status: 200 }));
     const r = await carregarVidros();
     expect(r).toMatchObject({ estado: "ok", local: false });
-    expect(window.localStorage.getItem("vidro-offline:materiais")).toContain("Temperado incolor 8mm");
+    expect(JSON.stringify(lerItem("materiais", "lista"))).toContain("Temperado incolor 8mm");
   });
 
   it("offline usa a cópia sem chamar a rede e traz a data da atualização", async () => {
