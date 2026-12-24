@@ -143,7 +143,8 @@ describe("Login", () => {
     await u.click(screen.getByRole("button", { name: "Entrar" }));
     await waitFor(() => expect(window.localStorage.getItem("av_perfil")).not.toBeNull());
     const guardado = window.localStorage.getItem("av_perfil") ?? "";
-    expect(guardado).toContain("ana@exemplo.com.br");
+    expect(guardado).not.toContain("ana@exemplo.com.br");
+    expect(guardado).toContain("Ana Souza");
     expect(guardado).not.toContain("jwt");
     expect(guardado).not.toContain("segredo123");
   });

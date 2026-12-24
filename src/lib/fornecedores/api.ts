@@ -8,18 +8,22 @@ export type CategoriaFornecedor = "VIDRO" | "ALUMINIO" | "FERRAGEM" | "ACESSORIO
 export type Fornecedor = {
   id: number;
   nome: string;
-  /** Só dígitos. */
-  telefone: string | null;
-  /** Só dígitos. */
-  whatsapp: string | null;
-  telefoneFormatado: string | null;
-  whatsappFormatado: string | null;
+  /** Só dígitos. Vem no detalhe; a lista traz só os campos mascarados (HU-32, FR-007). */
+  telefone?: string | null;
+  /** Só dígitos. Idem. */
+  whatsapp?: string | null;
+  telefoneMascarado?: string | null;
+  whatsappMascarado?: string | null;
+  telefoneFormatado?: string | null;
+  whatsappFormatado?: string | null;
   categorias: CategoriaFornecedor[];
   descricao: string | null;
   prazoMedioDias: number;
   ativo: boolean;
   emUso: boolean;
   dataHoraCriacao: string;
+  /** Na resposta da edição: quantos documentos já emitidos não mudam com a correção (HU-32, FR-019). */
+  documentosJaEmitidos?: number;
 };
 
 export type FornecedorDados = {
@@ -74,6 +78,11 @@ export function listarFornecedores(): Promise<Resultado<Fornecedor[]>> {
     {},
     { semConexao: MSG_FORNECEDORES.semConexaoLista, falhaGenerica: MSG_FORNECEDORES.carregar },
   );
+}
+
+/** Detalhe com telefone e WhatsApp completos (a lista traz só mascarados). A resposta não é guardada no aparelho. */
+export function buscarFornecedor(id: number) {
+  return chamar<Fornecedor>(`/${id}`, {}, MSG_FORNECEDORES.carregar);
 }
 
 function corpo(d: FornecedorDados): string {

@@ -4,13 +4,15 @@ import { MSG } from "@/lib/auth/api";
 import { expirarSessao, notificar } from "@/lib/auth/sessao";
 import { ordenarPorNome } from "@/lib/clientes/normalizarBusca";
 import {
+  buscarFornecedor,
   listarFornecedores,
   MSG_FORNECEDORES,
   reativarFornecedor,
   ROTULO_CATEGORIA_FORNECEDOR,
   type Fornecedor,
 } from "@/lib/fornecedores/api";
-import { formatarContato } from "@/lib/fornecedores/formatar";
+import { formatarContato, linkWhatsappFornecedor } from "@/lib/fornecedores/formatar";
+import AvisoCorrecao from "../AvisoCorrecao";
 import { textoDaFalha } from "@/lib/recurso";
 import { useOnline } from "@/lib/useOnline";
 import FornecedorForm from "./FornecedorForm";
@@ -20,7 +22,7 @@ import FornecedorRemocao from "./FornecedorRemocao";
 type Painel = { tipo: "novo" } | { tipo: "detalhe" | "editar" | "remover"; id: number } | null;
 
 function Detalhe({
-  fornecedor,
+  fornecedor: daLista,
   remover,
   onEditar,
   onFechar,
@@ -38,6 +40,20 @@ function Detalhe({
   onMudou: (mensagem: string) => void;
   onRemovido: (mensagem: string) => void;
 }) {
+  // A lista traz só contato mascarado; o telefone completo vem do detalhe e fica só nesta tela (HU-32, FR-007).
+  const [completo, setCompleto] = useState<Fornecedor | null>(null);
+  useEffect(() => {
+    if (!navigator.onLine) return;
+    let vivo = true;
+    void buscarFornecedor(daLista.id).then((r) => {
+      if (vivo && r.ok && r.dados) setCompleto(r.dados);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [daLista.id]);
+  const fornecedor = completo ? { ...daLista, ...completo } : daLista;
+  const wa = linkWhatsappFornecedor(fornecedor.whatsapp);
   const itens = fornecedor.categorias.map((c) => ROTULO_CATEGORIA_FORNECEDOR[c]).join(", ");
   return (
     <section className="card detalhe" aria-label="Detalhe do fornecedor">
@@ -62,16 +78,26 @@ function Detalhe({
         )}
         <dt>Prazo médio</dt>
         <dd>{`${fornecedor.prazoMedioDias} ${fornecedor.prazoMedioDias === 1 ? "dia" : "dias"}`}</dd>
-        {fornecedor.telefone && (
+        {(fornecedor.telefone || fornecedor.telefoneMascarado) && (
           <>
             <dt>Telefone</dt>
-            <dd>{formatarContato(fornecedor.telefone)}</dd>
+            <dd>{fornecedor.telefone ? formatarContato(fornecedor.telefone) : fornecedor.telefoneMascarado}</dd>
           </>
         )}
-        {fornecedor.whatsapp && (
+        {(fornecedor.whatsapp || fornecedor.whatsappMascarado) && (
           <>
             <dt>WhatsApp</dt>
-            <dd>{formatarContato(fornecedor.whatsapp)}</dd>
+            <dd>
+              {fornecedor.whatsapp ? formatarContato(fornecedor.whatsapp) : fornecedor.whatsappMascarado}
+              {wa && (
+                <>
+                  {" "}
+                  <a className="lnk" href={wa} target="_blank" rel="noopener noreferrer" aria-label={`Chamar ${fornecedor.nome} no WhatsApp`}>
+                    Abrir
+                  </a>
+                </>
+              )}
+            </dd>
           </>
         )}
       </dl>
@@ -104,6 +130,7 @@ export default function Fornecedores() {
   const [carregando, setCarregando] = useState(true);
   const [inativos, setInativos] = useState(false);
   const [painel, setPainel] = useState<Painel>(null);
+  const [correcao, setCorrecao] = useState(0);
   const [aviso, setAviso] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const emAcao = useRef(false);
@@ -190,7 +217,10 @@ export default function Fornecedores() {
                 <FornecedorLista
                   fornecedores={visiveis}
                   ocupado={ocupado}
-                  onAbrir={(id) => setPainel({ tipo: "detalhe", id })}
+                  onAbrir={(id) => {
+                    setCorrecao(0);
+                    setPainel({ tipo: "detalhe", id });
+                  }}
                   onReativar={(f) => void reativar(f)}
                 />
               )}
@@ -216,11 +246,13 @@ export default function Fornecedores() {
               onCancelar={() => setPainel({ tipo: "detalhe", id: selecionado.id })}
               onSalvo={(f, msg) => {
                 notificar(msg || "Fornecedor atualizado.");
+                setCorrecao(f.documentosJaEmitidos ?? 0);
                 setPainel({ tipo: "detalhe", id: f.id });
                 void carregar();
               }}
             />
           )}
+          {painel?.tipo === "detalhe" && correcao > 0 && <AvisoCorrecao quantidade={correcao} />}
           {(painel?.tipo === "detalhe" || painel?.tipo === "remover") && selecionado && (
             <Detalhe
               key={`${selecionado.id}-${selecionado.ativo}`}

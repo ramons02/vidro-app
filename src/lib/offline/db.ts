@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { cifraDisponivel, cifrar, decifrar, descartarChave, ehEnvelope, reiniciarCifraParaTeste } from "./cifra";
 
 /**
  * Base local do aparelho (HU-22, FR-003): banco IndexedDB `vidro-offline`, com um espelho em memória para que as
@@ -22,6 +23,14 @@ export const ARMAZENS = [
   "resumoInicio",
 ] as const;
 export type NomeArmazem = (typeof ARMAZENS)[number];
+
+/**
+ * Armazéns com dado pessoal (HU-32, FR-016): cada registro é gravado cifrado (AES-GCM, chave não extraível). Os demais (preços,
+ * linhas, tipologias, cores e `meta`) não identificam pessoa e ficam em claro.
+ */
+export const ARMAZENS_CIFRADOS: readonly NomeArmazem[] = ["clientes", "orcamentos", "listaOrcamentos", "fila", "descartadas", "resumoInicio"];
+/** Na migração da base antiga (em claro), a fila é preservada e regravada cifrada; as cópias são descartadas e baixadas de novo (D10). */
+const PRESERVAR_NA_MIGRACAO: readonly NomeArmazem[] = ["fila", "descartadas"];
 
 export const MSG_SEM_ESPACO = "Sem espaço no aparelho. Libere espaço para continuar offline.";
 
@@ -144,8 +153,53 @@ async function lerArmazemDoBanco(b: IDBDatabase, nome: NomeArmazem): Promise<Map
   const store = tx.objectStore(nome);
   const [chaves, valores] = await Promise.all([aguardar(store.getAllKeys()), aguardar(store.getAll())]);
   const m = new Map<string, unknown>();
-  chaves.forEach((c, i) => m.set(String(c), valores[i]));
+  if (!ARMAZENS_CIFRADOS.includes(nome)) {
+    chaves.forEach((c, i) => m.set(String(c), valores[i]));
+    return m;
+  }
+  for (let i = 0; i < chaves.length; i++) {
+    const k = String(chaves[i]);
+    const bruto = valores[i];
+    if (ehEnvelope(bruto)) {
+      try {
+        if (!cifraDisponivel()) throw new Error("sem cifra");
+        m.set(k, await decifrar<unknown>(bruto));
+      } catch {
+        // Adulterado ou de outra chave: ilegível, então sai da base em vez de derrubar o app.
+        removerDoBanco(nome, k);
+      }
+    } else if (PRESERVAR_NA_MIGRACAO.includes(nome) && cifraDisponivel()) {
+      m.set(k, bruto);
+      regravarCifrado(nome, k, bruto);
+    } else {
+      removerDoBanco(nome, k);
+    }
+  }
   return m;
+}
+
+function removerDoBanco(nome: NomeArmazem, chave: string) {
+  gravarNoBanco(async (b) => {
+    const tx = b.transaction(nome, "readwrite");
+    tx.objectStore(nome).delete(chave);
+    await concluida(tx);
+  }, nome);
+}
+
+function regravarCifrado(nome: NomeArmazem, chave: string, valor: unknown) {
+  gravarNoBanco((b) => colocar(b, nome, chave, valor), nome);
+}
+
+/** Grava um registro: cifrado nos armazéns com dado pessoal. Sem WebCrypto, esses armazéns ficam só em memória. */
+async function colocar(b: IDBDatabase, nome: NomeArmazem, chave: string, valor: unknown) {
+  let gravar: unknown = valor;
+  if (ARMAZENS_CIFRADOS.includes(nome)) {
+    if (!cifraDisponivel()) return;
+    gravar = await cifrar(valor);
+  }
+  const tx = b.transaction(nome, "readwrite");
+  tx.objectStore(nome).put(gravar, chave);
+  await concluida(tx);
 }
 
 function escutarOutrasAbas() {
@@ -188,11 +242,7 @@ export function prepararBaseLocal(): Promise<void> {
       for (const a of ARMAZENS) {
         for (const [k, v] of antes.get(a) ?? []) {
           armazem(a).set(k, v);
-          gravarNoBanco(async (b) => {
-            const tx = b.transaction(a, "readwrite");
-            tx.objectStore(a).put(v, k);
-            await concluida(tx);
-          }, a);
+          gravarNoBanco((b) => colocar(b, a, k, v), a);
         }
       }
       escutarOutrasAbas();
@@ -244,11 +294,7 @@ function adotarLegado(nome: NomeArmazem, chave: string): unknown {
     const valor = JSON.parse(bruto) as unknown;
     ls.removeItem(k);
     armazem(nome).set(chave, valor);
-    gravarNoBanco(async (b) => {
-      const tx = b.transaction(nome, "readwrite");
-      tx.objectStore(nome).put(valor, chave);
-      await concluida(tx);
-    }, nome);
+    gravarNoBanco((b) => colocar(b, nome, chave, valor), nome);
     return valor;
   } catch {
     return undefined;
@@ -272,11 +318,7 @@ export function gravarItem(nome: NomeArmazem, chave: string, valor: unknown) {
   armazem(nome).set(chave, valor);
   const k = legadoDe(nome, chave);
   if (k) localStorageSeguro()?.removeItem(k);
-  gravarNoBanco(async (b) => {
-    const tx = b.transaction(nome, "readwrite");
-    tx.objectStore(nome).put(valor, chave);
-    await concluida(tx);
-  }, nome);
+  gravarNoBanco((b) => colocar(b, nome, chave, valor), nome);
   notificar();
 }
 
@@ -335,6 +377,8 @@ export async function limparBaseLocal(): Promise<void> {
     } catch {
       // Sem como limpar agora: o espelho já está vazio e a próxima abertura repete a limpeza pela sessão encerrada.
     }
+    // Sem a chave, qualquer resto cifrado fica ilegível (HU-32, FR-017).
+    await descartarChave();
   });
   await escritas;
   marcarEspaco(false);
@@ -355,4 +399,5 @@ export async function reiniciarBaseLocalParaTeste(): Promise<void> {
   indisponivel = false;
   versao = 0;
   ouvintes.clear();
+  reiniciarCifraParaTeste();
 }

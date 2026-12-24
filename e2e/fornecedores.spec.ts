@@ -109,13 +109,16 @@ async function abrirSecao(page: Page) {
 }
 const linha = (page: Page, nome: string) => page.locator("li.row", { hasText: nome });
 
-test("lista ativos, filtro de inativos e link do WhatsApp (CA-1)", async ({ page }) => {
+test("lista ativos, filtro de inativos e WhatsApp só no detalhe (CA-1, HU-32)", async ({ page }) => {
   await simular(page, novoEstado());
   await abrirSecao(page);
   await expect(page.locator("li.row")).toHaveCount(2);
   await expect(linha(page, "Vidros Exemplo")).toContainText("Prazo: 5 dias");
   await expect(linha(page, "Ferragens Exemplo")).toContainText("Ferragem, Acessório");
+  await expect(page.getByRole("link", { name: /no WhatsApp/ })).toHaveCount(0);
+  await page.getByRole("button", { name: /Abrir Vidros/ }).click();
   await expect(page.getByRole("link", { name: "Chamar Vidros Exemplo Têmpera no WhatsApp" })).toHaveAttribute("href", "https://wa.me/5531900000000");
+  await page.getByRole("button", { name: "Fechar" }).click();
   await page.getByLabel("Mostrar inativos").check();
   await expect(linha(page, "Antigo Alumínio")).toContainText("Inativo");
 });
@@ -206,8 +209,6 @@ for (const largura of [320, 390, 820]) {
     await conferirSemRolagemHorizontal(page);
     await page.screenshot({ path: `test-results/fornecedores-form-${largura}.png`, fullPage: true });
     await page.getByRole("button", { name: "Cancelar" }).click();
-    const alvo = await page.getByRole("link", { name: /no WhatsApp/ }).first().boundingBox();
-    expect(alvo?.height ?? 0).toBeGreaterThanOrEqual(44);
     await page.getByRole("button", { name: /Abrir Vidros/ }).click();
     await conferirSemRolagemHorizontal(page);
   });

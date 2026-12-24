@@ -49,14 +49,10 @@ describe("Fornecedores: lista", () => {
     expect(reativar).toHaveBeenCalledWith(4);
   });
 
-  it("ícone de WhatsApp abre wa.me com 55 e os dígitos; sem WhatsApp fica desabilitado (FR-014)", async () => {
+  it("a lista não traz ícone de WhatsApp: o número completo só aparece no detalhe (HU-32, FR-007)", async () => {
     render(<Fornecedores />);
     await screen.findByText("Zeta Ferragens");
-    const link = screen.getByRole("link", { name: "Chamar Vidros Exemplo Têmpera no WhatsApp" });
-    expect(link).toHaveAttribute("href", "https://wa.me/5531900000000");
-    expect(link).toHaveAttribute("target", "_blank");
-    const sem = screen.getByText("Zeta Ferragens").closest("li")!.querySelector("button.wa");
-    expect(sem).toBeDisabled();
+    expect(screen.queryByRole("link", { name: /WhatsApp/ })).not.toBeInTheDocument();
   });
 
   it("falha de rede mostra aviso e Tentar de novo", async () => {

@@ -12,7 +12,7 @@ const CLIENTE = {
   idLocal: null,
   tipoDocumento: "CNPJ",
 };
-const COMPLETO = { ...CLIENTE, documento: "12ABC34501DE35", numero: "100", bairro: "Centro", uf: "MG", cep: "30110000" };
+const COMPLETO = { ...CLIENTE, documentoMascarado: "**.***.***/01DE-35", numero: "100", bairro: "Centro", uf: "MG", cep: "30110000" };
 
 for (const largura of [320, 390, 820]) {
   test(`dados da vidraçaria sem rolagem horizontal em ${largura} px`, async ({ page }) => {
@@ -34,6 +34,7 @@ for (const largura of [320, 390, 820]) {
     await page.route("**/api/clientes**", (rota) => {
       const url = new URL(rota.request().url());
       if (url.pathname === "/api/clientes/1") return rota.fulfill(respostaOk("Cliente.", COMPLETO));
+      if (url.pathname === "/api/clientes/1/documento") return rota.fulfill(respostaOk("Documento.", { documento: "12ABC34501DE35" }));
       if (url.pathname === "/api/clientes/1/historico") return rota.fulfill(respostaOk("Histórico.", []));
       return rota.fulfill(respostaOk("Clientes.", [CLIENTE]));
     });

@@ -30,3 +30,12 @@ export function linkWhatsapp(telefone: string | null | undefined): string | null
   const d = somenteDigitos(telefone ?? "");
   return d.length === 10 || d.length === 11 ? `https://wa.me/55${d}` : null;
 }
+
+/** Telefone mascarado para listas, como a API faz: só o DDD e os quatro últimos números aparecem. */
+export function mascararTelefoneLista(telefone: string | null | undefined): string {
+  const d = (telefone ?? "").replace(/\D/g, "");
+  if (d.length < 10) return "";
+  const ddd = d.slice(0, 2);
+  const fim = d.slice(-4);
+  return `(${ddd}) ${"*".repeat(d.length - 6)}-${fim}`;
+}

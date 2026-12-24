@@ -46,6 +46,7 @@ const TITULOS: Record<string, string> = {
   "/sistema/compras": "Lista de compras",
   "/sistema/documentos": "Contratos e recibos",
   "/sistema/vidracaria": "Dados da vidraçaria",
+  "/sistema/privacidade": "Privacidade",
   "/sistema/orcamentos": "Orçamentos",
   "/sistema/orcamentos/novo": "Novo orçamento",
 };
@@ -143,7 +144,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           {menu && (
             <div className="menu" role="menu">
               <b>{perfil.nome}</b>
-              <span>{perfil.email}</span>
+              {perfil.email && <span>{perfil.email}</span>}
               <span className="pill">Administrador</span>
               {!navigator.onLine && (
                 <span className="menu-aviso">

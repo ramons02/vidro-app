@@ -5,13 +5,13 @@ import Clientes from "@/components/Clientes";
 import * as sessao from "@/lib/auth/sessao";
 import * as api from "@/lib/clientes/api";
 
+/** Como a API entrega depois da HU-32: a lista só traz dado mascarado. */
 function cli(p: Partial<api.Cliente>): api.Cliente {
   return {
     id: 1,
     nome: "Maria Exemplo",
-    telefone: "31988221010",
-    email: "maria@exemplo.com.br",
-    endereco: "Rua Exemplo, 100",
+    telefoneMascarado: "(31) *****-1010",
+    emailMascarado: "m****@exemplo.com.br",
     cidade: "Belo Horizonte",
     ativo: true,
     idLocal: null,
@@ -21,9 +21,9 @@ function cli(p: Partial<api.Cliente>): api.Cliente {
 
 const LISTA = [
   cli({ id: 1 }),
-  cli({ id: 2, nome: "João Batista", telefone: "3133221010", cidade: "Contagem" }),
-  cli({ id: 3, nome: "Álvaro Sem Fone", telefone: null, cidade: null }),
-  cli({ id: 4, nome: "Zé Antigo", telefone: "31911112222", ativo: false }),
+  cli({ id: 2, nome: "João Batista", telefoneMascarado: "(31) ****-1010", cidade: "Contagem" }),
+  cli({ id: 3, nome: "Álvaro Sem Fone", telefoneMascarado: null, cidade: null }),
+  cli({ id: 4, nome: "Zé Antigo", telefoneMascarado: "(31) *****-2222", ativo: false }),
 ];
 
 function ok<T>(dados: T, mensagem = "ok"): api.Resultado<T> {
@@ -47,35 +47,34 @@ beforeEach(() => {
 });
 
 describe("Clientes: lista e busca", () => {
-  it("lista os ativos em ordem alfabética com nome, telefone formatado e cidade (CA-1)", async () => {
+  it("lista os ativos em ordem alfabética com nome, telefone mascarado e cidade (CA-1)", async () => {
     render(<Clientes />);
     await screen.findByText("João Batista");
     const nomes = screen.getAllByRole("listitem").map((li) => li.querySelector(".t")?.textContent);
     expect(nomes).toEqual(["Álvaro Sem Fone", "João Batista", "Maria Exemplo"]);
-    expect(within(linhaDe("Maria Exemplo")).getByText("(31) 98822-1010 · Belo Horizonte")).toBeInTheDocument();
-    expect(within(linhaDe("João Batista")).getByText("(31) 3322-1010 · Contagem")).toBeInTheDocument();
+    expect(within(linhaDe("Maria Exemplo")).getByText("(31) *****-1010 · Belo Horizonte")).toBeInTheDocument();
+    expect(within(linhaDe("João Batista")).getByText("(31) ****-1010 · Contagem")).toBeInTheDocument();
     expect(screen.queryByText("Zé Antigo")).not.toBeInTheDocument();
     expect(screen.getByRole("searchbox", { name: "Buscar cliente" })).toBeInTheDocument();
   });
 
-  it("busca sem acento nem caixa e por telefone sem máscara (CA-2)", async () => {
+  it("busca sem acento nem caixa, sem conexão, sobre o nome guardado (CA-2)", async () => {
     const u = userEvent.setup();
     render(<Clientes />);
     await screen.findByText("João Batista");
+    definirOnline(false);
     await u.type(screen.getByRole("searchbox"), "  JOAO ");
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
     expect(screen.getByText("João Batista")).toBeInTheDocument();
-    await u.clear(screen.getByRole("searchbox"));
-    await u.type(screen.getByRole("searchbox"), "(31) 98822");
-    expect(screen.getAllByRole("listitem")).toHaveLength(1);
-    expect(screen.getByText("Maria Exemplo")).toBeInTheDocument();
   });
 
   it("mostra Nenhum cliente encontrado. sem resultado", async () => {
     const u = userEvent.setup();
+    vi.spyOn(api, "buscarClientes").mockResolvedValue(ok([]));
     render(<Clientes />);
     await screen.findByText("João Batista");
     await u.type(screen.getByRole("searchbox"), "zzzz");
+    await screen.findByText("Nenhum cliente encontrado.");
     expect(screen.getByText("Nenhum cliente encontrado.")).toBeInTheDocument();
   });
 
@@ -110,21 +109,12 @@ describe("Clientes: lista e busca", () => {
   });
 });
 
-describe("Clientes: WhatsApp", () => {
-  it("abre wa.me com o telefone em nova aba (CA-4)", async () => {
+describe("Clientes: sem contato completo na lista (HU-32, FR-007)", () => {
+  it("a lista não tem link de WhatsApp nem telefone completo; o contato completo fica no detalhe", async () => {
     render(<Clientes />);
     await screen.findByText("João Batista");
-    const a = screen.getByRole("link", { name: "Chamar Maria Exemplo no WhatsApp" });
-    expect(a).toHaveAttribute("href", "https://wa.me/5531988221010");
-    expect(a).toHaveAttribute("target", "_blank");
-    expect(a.getAttribute("rel")).toContain("noopener");
-  });
-
-  it("sem telefone o ícone fica desabilitado como Sem telefone", async () => {
-    render(<Clientes />);
-    await screen.findByText("João Batista");
-    const b = within(linhaDe("Álvaro Sem Fone")).getByRole("button", { name: "Sem telefone" });
-    expect(b).toBeDisabled();
+    expect(screen.queryByRole("link", { name: /WhatsApp/ })).not.toBeInTheDocument();
+    expect(document.body.textContent).not.toContain("98822");
   });
 });
 
