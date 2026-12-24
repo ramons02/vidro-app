@@ -118,6 +118,26 @@ describe("Mais: Estoque", () => {
   });
 });
 
+describe("Mais: Lista de compras", () => {
+  it("tem a entrada Lista de compras para /sistema/compras", () => {
+    render(<Mais />);
+    expect(screen.getByRole("link", { name: /Lista de compras/ })).toHaveAttribute("href", "/sistema/compras");
+  });
+
+  it("a tela tem título próprio e mantém o Mais marcado", () => {
+    mocks.caminho = "/sistema/compras";
+    render(
+      <AppShell>
+        <p>x</p>
+      </AppShell>,
+    );
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Lista de compras");
+    for (const nav of screen.getAllByRole("navigation", { name: "Principal" })) {
+      expect(nav.querySelector('a[href="/sistema/mais"]')).toHaveAttribute("aria-current", "page");
+    }
+  });
+});
+
 describe("Calculadora na navegação", () => {
   it("tem o item Calc. nas duas barras e o título Calculadora", () => {
     mocks.caminho = "/sistema/calculadora";

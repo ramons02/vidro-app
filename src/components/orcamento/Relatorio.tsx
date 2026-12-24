@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import Proposta from "@/components/proposta/Proposta";
 import GuiaObra from "@/components/relatorio/GuiaObra";
@@ -21,9 +22,15 @@ function idServidor(referencia: string): number | null {
 export default function Relatorio({ referencia }: { referencia: string }) {
   const [ativa, setAtiva] = useState(abasRelatorio[0].id);
   const aba = abasRelatorio.find((a) => a.id === ativa) ?? abasRelatorio[0];
+  const id = idServidor(referencia);
   return (
     <>
       <h2>Relatório</h2>
+      {id !== null && (
+        <Link className="btn ghost atalho-compras" href={`/sistema/compras?orcamento=${id}`}>
+          Lista de compras
+        </Link>
+      )}
       <div className="abas" role="tablist" aria-label="Relatório do orçamento">
         {abasRelatorio.map((a) => (
           <button

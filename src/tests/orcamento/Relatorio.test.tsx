@@ -28,6 +28,13 @@ describe("Relatório do orçamento aprovado (FR-007, CA-6)", () => {
     expect(abasRelatorio.filter((a) => a.disponivel).map((a) => a.rotulo)).toEqual(["Proposta", "Projeto p/ têmpera", "Plano de corte", "Guia instalador/cliente"]);
   });
 
+  it("tem o atalho para a lista de compras do orçamento (HU-26)", () => {
+    const o = semearSincronizado("APROVADO");
+    servidorFalso({ rotas: [ROTA_PROPOSTA("APROVADO")] });
+    render(<Relatorio referencia={String(o.idServidor ?? 41)} />);
+    expect(screen.getByRole("link", { name: "Lista de compras" })).toHaveAttribute("href", `/sistema/compras?orcamento=${o.idServidor ?? 41}`);
+  });
+
   it("mostra quatro abas e a Proposta com a folha na aba inicial", async () => {
     const o = semearSincronizado("APROVADO");
     servidorFalso({ rotas: [ROTA_PROPOSTA("APROVADO")] });

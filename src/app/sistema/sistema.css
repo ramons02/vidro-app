@@ -393,3 +393,19 @@ a.btn.block { margin-bottom: 12px; }
 .aviso-conflito .acoes-linha { display: flex; flex-wrap: wrap; gap: 8px; }
 .aviso-conflito .btn { min-height: 44px; }
 .conflito-versao { background: #fff; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; overflow-wrap: anywhere; }
+
+/* lista de compras (HU-26) */
+.compras-exportar { margin-bottom: 12px; }
+.atalho-compras { margin-bottom: 12px; text-decoration: none; }
+.compras-grupo { margin-bottom: 12px; min-width: 0; }
+.compras-itens { list-style: none; margin: 0; padding: 0; }
+.compras-item { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
+.compras-item:first-child { border-top: 0; padding-top: 0; }
+.compras-item .t { font-weight: 700; }
+.compras-item .pill { align-self: flex-start; white-space: normal; }
+.compras-qtd, .compras-valor { display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--mut); }
+.compras-qtd strong, .compras-valor strong { color: var(--brand); }
+.compras-total { margin: 10px 0 0; padding-top: 10px; border-top: 2px solid var(--glass); font-weight: 800; color: var(--brand); text-align: right; overflow-wrap: anywhere; }
+.compras-aviso { margin: 0; }
+.compras-aviso + .compras-aviso { margin-top: 4px; }
+.compras-geral { font-size: 18px; font-weight: 800; align-items: flex-end; overflow-wrap: anywhere; }
