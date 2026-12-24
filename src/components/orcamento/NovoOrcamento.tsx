@@ -45,7 +45,7 @@ export default function NovoOrcamento() {
   const online = useOnline();
   const busca = useSearchParams();
   const [catalogo, setCatalogo] = useState<Catalogo | null>(null);
-  const [dados, setDados] = useState<DadosCampos>({ clienteId: null, descricao: "", ...PADRAO });
+  const [dados, setDados] = useState<DadosCampos>({ clienteId: null, descricao: "", desconto: "", formaPagamento: null, ...PADRAO });
   const [erros, setErros] = useState<ErrosCampos>({});
   const [enviado, setEnviado] = useState(false);
   const [parametros, setParametros] = useState<Parametros | null>(null);
@@ -166,6 +166,7 @@ export default function NovoOrcamento() {
       >
         <CamposOrcamento
           dados={dados}
+          semFinanceiro
           erros={erros}
           clientes={clientes}
           clienteNome=""

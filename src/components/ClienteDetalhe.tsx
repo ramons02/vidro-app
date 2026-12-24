@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { MSG } from "@/lib/auth/api";
 import { expirarSessao } from "@/lib/auth/sessao";
 import {
+  buscarCliente,
+  type ClienteCompleto,
   desativarCliente,
   historicoCliente,
   MSG_CLIENTES,
@@ -10,6 +12,7 @@ import {
   removerCliente,
   type HistoricoItem,
 } from "@/lib/clientes/api";
+import { mascararDocumento } from "@/lib/clientes/documento";
 import { formatarTelefone } from "@/lib/clientes/telefone";
 import type { ClienteLocal } from "@/lib/offline/clientes";
 import MarcaPendente from "./offline/MarcaPendente";
@@ -45,6 +48,19 @@ export default function ClienteDetalhe({
   const [oferecerDesativar, setOferecerDesativar] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const emAcao = useRef(false);
+  // Documento e endereço completo só vêm do servidor e ficam apenas nesta tela, nunca na cópia local (HU-30, FR-004).
+  const [completo, setCompleto] = useState<ClienteCompleto | null>(null);
+
+  useEffect(() => {
+    if (cliente.pendente || !navigator.onLine) return;
+    let vivo = true;
+    void buscarCliente(cliente.id).then((r) => {
+      if (vivo && r.ok && r.dados) setCompleto(r.dados);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [cliente.id, cliente.pendente]);
 
   useEffect(() => {
     // Cliente ainda não enviado não tem histórico no servidor.
@@ -111,10 +127,26 @@ export default function ClienteDetalhe({
         <dd>{cliente.telefone ? formatarTelefone(cliente.telefone) : "Não informado"}</dd>
         <dt>E-mail</dt>
         <dd>{cliente.email || "Não informado"}</dd>
-        <dt>Endereço</dt>
+        <dt>Documento</dt>
+        <dd>
+          {completo?.documento
+            ? `${cliente.tipoDocumento ?? ""} ${mascararDocumento(completo.documento)}`.trim()
+            : cliente.tipoDocumento
+              ? `${cliente.tipoDocumento} informado`
+              : "Não informado"}
+        </dd>
+        <dt>Logradouro</dt>
         <dd>{cliente.endereco || "Não informado"}</dd>
+        <dt>Número</dt>
+        <dd>{completo?.numero || "Não informado"}</dd>
+        <dt>Bairro</dt>
+        <dd>{completo?.bairro || "Não informado"}</dd>
         <dt>Cidade</dt>
         <dd>{cliente.cidade || "Não informado"}</dd>
+        <dt>UF</dt>
+        <dd>{completo?.uf || "Não informado"}</dd>
+        <dt>CEP</dt>
+        <dd>{completo?.cep ? `${completo.cep.slice(0, 5)}-${completo.cep.slice(5)}` : "Não informado"}</dd>
       </dl>
 
       <MarcaPendente visivel={!!cliente.pendente} />

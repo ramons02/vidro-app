@@ -84,6 +84,7 @@ describe("service worker: o que fica no cache (FR-017, SC-005)", () => {
   it("a tela de contratos e recibos nunca entra no cache (FR-015, FR-019)", async () => {
     expect(await sw.chamar("/sistema/documentos")).toBe(false);
     expect(await sw.chamar("/sistema/documentos?orcamento=144")).toBe(false);
+    expect(await sw.chamar("/sistema/vidracaria")).toBe(false);
     expect(sw.guardados.size).toBe(0);
   });
 

@@ -74,6 +74,9 @@ async function simularClientes(page: Page, e: Estado) {
     const m = caminho.match(/^\/api\/clientes\/(\d+)(?:\/(historico|desativar|reativar))?$/);
     const c = m && e.clientes.find((x) => x.id === Number(m[1]));
     if (!m || !c) return rota.fulfill(respostaErro(404, "Cliente não encontrado."));
+    if (req.method() === "GET" && !m[2]) {
+      return rota.fulfill(respostaOk("Cliente.", { ...c, documento: null, numero: null, bairro: null, uf: null, cep: null }));
+    }
     if (req.method() === "GET" && m[2] === "historico") {
       return rota.fulfill(
         respostaOk(

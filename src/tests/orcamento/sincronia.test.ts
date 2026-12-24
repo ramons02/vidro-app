@@ -32,6 +32,8 @@ describe("pedido ao servidor", () => {
       descricao: "Box de banheiro",
       percentualInstalacao: "15.00",
       validadeDias: 15,
+      desconto: "0.00",
+      formaPagamento: null,
       itens: [{ idLocal: o.itens[0].idLocal, tipo: "VIDRO", materialId: 2, larguraCm: "120.0", alturaCm: "190.0", quantidade: 1 }],
     });
     expect(JSON.stringify(p)).not.toMatch(/valor|area|total/i);

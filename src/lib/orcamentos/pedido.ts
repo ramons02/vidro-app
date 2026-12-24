@@ -1,6 +1,8 @@
 import { lerMedidaCalc, lerQuantidadeCalc } from "@/lib/calculadora/entrada";
 import type { PedidoOrcamento } from "./api";
+import { lerDesconto } from "./calculo";
 import { lerPercentual, lerValidade } from "./entrada";
+import { formaValida } from "./pagamento";
 import type { OrcamentoLocal } from "./tipos";
 
 /**
@@ -12,6 +14,9 @@ export function pedidoDe(o: OrcamentoLocal): PedidoOrcamento | null {
   const p = lerPercentual(o.percentualInstalacao);
   const v = lerValidade(o.validadeDias);
   if (!p.ok || !v.ok || o.itens.length === 0) return null;
+  // Só o formato aqui; a faixa (até itens mais instalação) depende dos totais e a API confere de novo.
+  const d = lerDesconto(o.desconto ?? "", "999999999999.99");
+  if (!d.ok) return null;
   const itens: PedidoOrcamento["itens"] = [];
   for (const i of o.itens) {
     const l = lerMedidaCalc(i.larguraCm, "largura");
@@ -37,6 +42,8 @@ export function pedidoDe(o: OrcamentoLocal): PedidoOrcamento | null {
     descricao: o.descricao.trim().replace(/\s+/g, " "),
     percentualInstalacao: p.valor,
     validadeDias: v.valor,
+    desconto: d.valor,
+    formaPagamento: formaValida(o.formaPagamento) ? o.formaPagamento : null,
     itens,
   };
 }

@@ -26,6 +26,12 @@ export default function ResumoOrcamento({ totais, percentual }: Props) {
         <span>Instalação ({rotuloPercentual(percentual)}%)</span>
         <span>{formatarMoeda(totais.instalacao)}</span>
       </div>
+      {Number(totais.desconto) > 0 && (
+        <div>
+          <span>Desconto</span>
+          <span>- {formatarMoeda(totais.desconto)}</span>
+        </div>
+      )}
       <div className="big">
         <span>Total</span>
         <span>{formatarMoeda(totais.total)}</span>

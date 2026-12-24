@@ -3,8 +3,17 @@ import { useId } from "react";
 import { limitarEntradaDecimal } from "@/lib/decimal";
 import { MSG_ORC } from "@/lib/orcamentos/entrada";
 import type { ClienteLocal } from "@/lib/offline/clientes";
+import { FORMAS_PAGAMENTO, formaValida, ROTULO_PAGAMENTO, type FormaPagamento } from "@/lib/orcamentos/pagamento";
 
-export type DadosCampos = { clienteId: number | null; descricao: string; percentualInstalacao: string; validadeDias: string };
+export type DadosCampos = {
+  clienteId: number | null;
+  descricao: string;
+  percentualInstalacao: string;
+  validadeDias: string;
+  /** Desconto em reais como digitado; vazio vale zero (HU-30). */
+  desconto: string;
+  formaPagamento: FormaPagamento | null;
+};
 export type ErrosCampos = Partial<Record<keyof DadosCampos, string>>;
 
 type Props = {
@@ -16,12 +25,14 @@ type Props = {
   clienteNome: string;
   clienteInativo: boolean;
   desabilitado: boolean;
+  /** Esconde desconto e forma de pagamento (o orçamento novo ainda não tem itens). */
+  semFinanceiro?: boolean;
   onAlterar: (parcial: Partial<DadosCampos> & { clienteNome?: string; clienteIdLocal?: string }) => void;
   onSair: (campo: keyof DadosCampos) => void;
 };
 
-/** Cliente, descrição da obra, percentual de instalação e validade: o cabeçalho do orçamento. */
-export default function CamposOrcamento({ dados, erros, clientes, clienteNome, clienteInativo, desabilitado, onAlterar, onSair }: Props) {
+/** Cliente, descrição da obra, instalação, validade, desconto e forma de pagamento: o cabeçalho do orçamento. */
+export default function CamposOrcamento({ dados, erros, clientes, clienteNome, clienteInativo, desabilitado, semFinanceiro, onAlterar, onSair }: Props) {
   const id = useId();
   const liga = (c: keyof DadosCampos) => ({
     "aria-invalid": erros[c] ? (true as const) : undefined,
@@ -114,6 +125,46 @@ export default function CamposOrcamento({ dados, erros, clientes, clienteNome, c
           {erro("validadeDias")}
         </div>
       </div>
+      {!semFinanceiro && (
+      <div className="grid2">
+        <div className="campo">
+          <label htmlFor={`${id}-desconto`}>Desconto (R$)</label>
+          <input
+            id={`${id}-desconto`}
+            className="f"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="0,00"
+            disabled={desabilitado}
+            value={dados.desconto}
+            onChange={(e) => onAlterar({ desconto: limitarEntradaDecimal(e.target.value, 2).replace("-", "") })}
+            onBlur={() => onSair("desconto")}
+            {...liga("desconto")}
+          />
+          {erro("desconto")}
+        </div>
+        <div className="campo">
+          <label htmlFor={`${id}-pagamento`}>Forma de pagamento</label>
+          <select
+            id={`${id}-pagamento`}
+            className="f"
+            disabled={desabilitado}
+            value={dados.formaPagamento ?? ""}
+            onChange={(e) => onAlterar({ formaPagamento: formaValida(e.target.value) ? e.target.value : null })}
+            onBlur={() => onSair("formaPagamento")}
+            {...liga("formaPagamento")}
+          >
+            <option value="">Não informada</option>
+            {FORMAS_PAGAMENTO.map((f) => (
+              <option key={f} value={f}>
+                {ROTULO_PAGAMENTO[f]}
+              </option>
+            ))}
+          </select>
+          {erro("formaPagamento")}
+        </div>
+      </div>
+      )}
     </div>
   );
 }

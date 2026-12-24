@@ -1,5 +1,6 @@
 import { executarRecurso, type Resultado } from "@/lib/recurso";
 import { MSG_ORC } from "./entrada";
+import type { FormaPagamento } from "./pagamento";
 import type { OrcamentoDTO, PaginaResumos, ResumoOrcamento, StatusOrcamento } from "./tipos";
 
 export const TAMANHO_PAGINA = 20;
@@ -27,6 +28,9 @@ export type PedidoOrcamento = {
   descricao: string;
   percentualInstalacao: string;
   validadeDias: number;
+  /** Texto decimal com ponto, por exemplo "100.00" (HU-30). */
+  desconto: string;
+  formaPagamento: FormaPagamento | null;
   /** Só no PUT. */
   versao?: number;
   itens: PedidoItem[];
@@ -74,4 +78,9 @@ export function aprovarOrcamento(id: number) {
 /** Marca o orçamento Enviado como Recusado; assinado não pode ser recusado (409). */
 export function recusarOrcamento(id: number) {
   return chamar<ResumoOrcamento>(`/${id}/recusar`, { method: "POST" });
+}
+
+/** Data de conclusão da obra de um orçamento aprovado (HU-30, FR-011). Nulo apaga. Exige conexão. */
+export function registrarConclusao(id: number, dataConclusao: string | null) {
+  return chamar<OrcamentoDTO | null>(`/${id}/conclusao`, { method: "PUT", body: JSON.stringify({ dataConclusao }) });
 }
