@@ -3,7 +3,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { MSG } from "@/lib/auth/api";
 import { expirarSessao } from "@/lib/auth/sessao";
 import { escalar, formatarDecimal, formatarMoeda, lerDecimal, limitarEntradaDecimal, paraCampo } from "@/lib/decimal";
-import { atualizarVenda, criarVenda, excluirVenda, listarVendas, obterFaturamento, salvarLimite } from "@/lib/faturamento/api";
+import { atualizarVenda, criarVenda, excluirVenda, listarVendas, obterConfiguracao, obterFaturamento, salvarConfiguracao, salvarLimite } from "@/lib/faturamento/api";
 import { MSG_FAT, type Faturamento as Dados, type VendaExterna } from "@/lib/faturamento/tipos";
 import { formatarData } from "@/lib/estoque/datas";
 import { textoDaFalha, type Falha } from "@/lib/recurso";
@@ -41,7 +41,10 @@ export default function Faturamento() {
   const [carga, setCarga] = useState<"carregando" | "ok" | "erro">("carregando");
   const [erroCarga, setErroCarga] = useState("");
   const [limite, setLimite] = useState("");
+  const [vigencia, setVigencia] = useState("");
   const [erroLimite, setErroLimite] = useState("");
+  const [abertura, setAbertura] = useState("");
+  const [erroAbertura, setErroAbertura] = useState("");
   const [aviso, setAviso] = useState("");
   const [geral, setGeral] = useState("");
   const [modo, setModo] = useState<Modo>({ tipo: "lista" });
@@ -61,18 +64,20 @@ export default function Faturamento() {
         setCarga("erro");
         return;
       }
-      const [f, v] = await Promise.all([obterFaturamento(a), listarVendas(a)]);
+      const [f, v, c] = await Promise.all([obterFaturamento(a), listarVendas(a), obterConfiguracao()]);
       if (minha !== requisicao.current) return;
-      for (const r of [f, v]) {
+      for (const r of [f, v, c]) {
         if (!r.ok && r.tipo === "sessao") return expirarSessao(MSG.sessao);
       }
-      if (f.ok && v.ok) {
+      if (f.ok && v.ok && c.ok) {
         setDados(f.dados);
         setVendas(v.dados);
-        setLimite(formatarDecimal(f.dados.limite, 2));
+        setLimite(formatarDecimal(f.dados.limiteAnual, 2));
+        setVigencia(f.dados.limiteHerdadoDe === null ? (f.dados.vigenciaInicio ?? "") : "");
+        setAbertura(c.dados.dataAbertura ?? "");
         setCarga("ok");
       } else {
-        const falha = (f.ok ? v : f) as Falha;
+        const falha = (f.ok ? (v.ok ? c : v) : f) as Falha;
         setDados(null);
         setVendas([]);
         setErroCarga(falha.tipo === "recusada" ? falha.mensagem : falha.tipo === "rede" ? MSG_FAT.semConexao : MSG_FAT.falha);
@@ -123,7 +128,15 @@ export default function Faturamento() {
     setErroLimite("");
     const v = lerValor(limite);
     if (v === null) return setErroLimite(MSG_FAT.valor);
-    await agir(() => salvarLimite(ano, v), "Limite salvo.", (f) => setErroLimite(textoDaFalha(f)));
+    if (vigencia !== "" && !vigencia.startsWith(`${ano}-`)) return setErroLimite(MSG_FAT.vigencia);
+    await agir(() => salvarLimite(ano, v, vigencia === "" ? null : vigencia), "Limite salvo.", (f) => setErroLimite(textoDaFalha(f)));
+  }
+
+  async function aoSalvarAbertura(e: React.FormEvent) {
+    e.preventDefault();
+    setErroAbertura("");
+    if (abertura !== "" && !(/^\d{4}-\d{2}-\d{2}$/.test(abertura) && Number(abertura.slice(0, 4)) >= 2000)) return setErroAbertura(MSG_FAT.abertura);
+    await agir(() => salvarConfiguracao(abertura === "" ? null : abertura), "Configuração salva.", (f) => setErroAbertura(textoDaFalha(f)));
   }
 
   function validarVenda(): { data: string; valor: string; descricao: string } | null {
@@ -230,9 +243,41 @@ export default function Faturamento() {
                 </p>
               )}
             </div>
+            <div className="campo">
+              <label htmlFor={`${id}-vigencia`}>Vigência a partir de (opcional)</label>
+              <input id={`${id}-vigencia`} className="f" type="date" value={vigencia} onChange={(ev) => setVigencia(ev.target.value)} />
+              <p className="fat-nota">Sem data, o limite vale desde 1 de janeiro. Antes da vigência vale o limite anterior.</p>
+            </div>
             <div className="form-acoes">
               <button type="submit" className="btn" disabled={ocupado || !online}>
                 Salvar limite
+              </button>
+            </div>
+          </form>
+
+          <form className="card" onSubmit={aoSalvarAbertura} noValidate aria-label="Abertura do MEI">
+            <h3>Abertura do MEI</h3>
+            <div className="campo">
+              <label htmlFor={`${id}-abertura`}>Data de abertura do MEI (opcional)</label>
+              <input
+                id={`${id}-abertura`}
+                className="f"
+                type="date"
+                value={abertura}
+                aria-invalid={erroAbertura ? true : undefined}
+                aria-describedby={erroAbertura ? `${id}-abertura-erro` : undefined}
+                onChange={(ev) => setAbertura(ev.target.value)}
+              />
+              <p className="fat-nota">No ano da abertura o limite é proporcional aos meses até dezembro, contando o mês da abertura.</p>
+              {erroAbertura && (
+                <p className="campo-erro" id={`${id}-abertura-erro`} role="alert">
+                  {erroAbertura}
+                </p>
+              )}
+            </div>
+            <div className="form-acoes">
+              <button type="submit" className="btn" disabled={ocupado || !online}>
+                Salvar abertura
               </button>
             </div>
           </form>

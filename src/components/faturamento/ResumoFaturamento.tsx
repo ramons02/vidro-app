@@ -1,4 +1,5 @@
-import { formatarDecimal, formatarMoeda } from "@/lib/decimal";
+import { formatarMoeda } from "@/lib/decimal";
+import { formatarData } from "@/lib/estoque/datas";
 import { larguraBarra, percentualBr, textoAviso } from "@/lib/faturamento/formato";
 import { MSG_FAT, type Faturamento } from "@/lib/faturamento/tipos";
 
@@ -9,7 +10,6 @@ import { MSG_FAT, type Faturamento } from "@/lib/faturamento/tipos";
 export default function ResumoFaturamento({ f }: { f: Faturamento }) {
   const aviso = textoAviso(f);
   const largura = larguraBarra(f.percentual);
-  const sem = f.semDataConclusao;
   return (
     <>
       <p className="fat-valor">
@@ -42,12 +42,14 @@ export default function ResumoFaturamento({ f }: { f: Faturamento }) {
           {aviso}
         </div>
       )}
-      {sem.quantidade > 0 && (
+      {f.mesesProporcionais !== null && (
         <p className="fat-nota">
-          {sem.quantidade === 1 ? "1 obra aprovada" : `${formatarDecimal(String(sem.quantidade), 0)} obras aprovadas`} sem data de
-          conclusão, {formatarMoeda(sem.valor)}, fora do total.
+          Limite proporcional de {f.mesesProporcionais} {f.mesesProporcionais === 1 ? "mês" : "meses"} (ano de abertura), sobre o
+          limite anual de {formatarMoeda(f.limiteAnual)}.
         </p>
       )}
+      {f.vigenciaInicio && <p className="fat-nota">Limite vigente desde {formatarData(f.vigenciaInicio)}.</p>}
+      <p className="fat-nota">{MSG_FAT.criterio}</p>
       <p className="fat-nota">{MSG_FAT.interno}</p>
     </>
   );
