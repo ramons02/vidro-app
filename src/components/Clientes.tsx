@@ -2,16 +2,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { MSG } from "@/lib/auth/api";
 import { expirarSessao, notificar } from "@/lib/auth/sessao";
-import { listarClientes, MSG_CLIENTES } from "@/lib/clientes/api";
+import { buscarClientes, listarClientes, MSG_CLIENTES, type Cliente } from "@/lib/clientes/api";
 import { filtrarClientes, ordenarPorNome } from "@/lib/clientes/normalizarBusca";
-import { formatarTelefone, linkWhatsapp } from "@/lib/clientes/telefone";
+import { mascararTelefoneLista } from "@/lib/clientes/telefone";
 import { gravarCopiaClientes, lerCopiaClientes, mesclarComPendentes, type ClienteLocal } from "@/lib/offline/clientes";
 import { useVersaoLocal } from "@/lib/offline/db";
 import { useOnline } from "@/lib/useOnline";
 import MarcaPendente from "./offline/MarcaPendente";
 import ClienteDetalhe from "./ClienteDetalhe";
 import ClienteForm from "./ClienteForm";
-import Icone from "./Icone";
+import AvisoCorrecao from "./AvisoCorrecao";
 
 type Painel = { tipo: "novo" } | { tipo: "detalhe" | "editar"; id: number } | null;
 
@@ -24,6 +24,9 @@ export default function Clientes() {
   const [busca, setBusca] = useState("");
   const [desativados, setDesativados] = useState(false);
   const [painel, setPainel] = useState<Painel>(null);
+  // Resultado da busca no servidor (por POST, o termo nunca vai na URL): vale só para o termo e o filtro com que foi pedido.
+  const [achados, setAchados] = useState<{ termo: string; desativados: boolean; lista: ClienteLocal[] } | null>(null);
+  const [correcao, setCorrecao] = useState(0);
 
   const carregar = useCallback(async () => {
     const copia = lerCopiaClientes();
@@ -62,13 +65,34 @@ export default function Clientes() {
     if (copia) setLista(ordenarPorNome(copia.clientes));
   }, [versaoLocal]);
 
+  const termo = busca.trim();
+  useEffect(() => {
+    if (termo === "" || !online) return;
+    let vivo = true;
+    const t = setTimeout(() => {
+      void buscarClientes(termo, desativados).then((r) => {
+        if (!vivo) return;
+        if (r.ok) setAchados({ termo, desativados, lista: ordenarPorNome(r.dados ?? []) });
+        else if (r.tipo === "sessao") expirarSessao(MSG.sessao);
+        else setAchados(null);
+      });
+    }, 300);
+    return () => {
+      vivo = false;
+      clearTimeout(t);
+    };
+  }, [termo, desativados, online]);
+
   // O Next mantém a tela anterior oculta ao navegar: dados pessoais abertos não podem sobrar nela.
   useEffect(() => () => setPainel(null), []);
 
-  const visiveis = filtrarClientes(
-    (lista ?? []).filter((c) => desativados || c.ativo),
-    busca,
-  );
+  const doServidor = termo !== "" && online && achados?.termo === termo && achados.desativados === desativados;
+  const visiveis: ClienteLocal[] = doServidor
+    ? achados.lista
+    : filtrarClientes(
+        (lista ?? []).filter((c) => desativados || c.ativo),
+        busca,
+      );
   const selecionado =
     painel && painel.tipo !== "novo" ? (lista ?? []).find((c) => c.id === painel.id) : undefined;
 
@@ -100,7 +124,7 @@ export default function Clientes() {
             id="busca-cliente"
             className="f busca"
             type="search"
-            placeholder="Buscar por nome ou telefone"
+            placeholder="Buscar por nome, telefone, e-mail ou documento"
             autoComplete="off"
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
@@ -125,49 +149,28 @@ export default function Clientes() {
                 <p className="vazio">{MSG_CLIENTES.nenhum}</p>
               ) : (
                 <ul className="usuarios">
-                  {visiveis.map((c) => {
-                    const wa = linkWhatsapp(c.telefone);
-                    return (
-                      <li key={c.id} className={`row${c.ativo ? "" : " inativo"}`}>
-                        <button
-                          type="button"
-                          className="grow abrir"
-                          aria-label={`Abrir ${c.nome}`}
-                          onClick={() => setPainel({ tipo: "detalhe", id: c.id })}
-                        >
-                          <span className="t">{c.nome}</span>
-                          <span className="d">
-                            {[c.telefone ? formatarTelefone(c.telefone) : "", c.cidade ?? ""]
-                              .filter(Boolean)
-                              .join(" · ") || "Sem telefone nem cidade"}
-                          </span>
-                          {!c.ativo && <span className="pill p-bad">Desativado</span>}
-                          <MarcaPendente visivel={!!c.pendente} />
-                        </button>
-                        {wa ? (
-                          <a
-                            className="btn ghost wa"
-                            href={wa}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={`Chamar ${c.nome} no WhatsApp`}
-                          >
-                            <Icone nome="wa" />
-                          </a>
-                        ) : (
-                          <button
-                            type="button"
-                            className="btn ghost wa"
-                            disabled
-                            aria-label="Sem telefone"
-                            title="Sem telefone"
-                          >
-                            <Icone nome="wa" />
-                          </button>
-                        )}
-                      </li>
-                    );
-                  })}
+                  {visiveis.map((c) => (
+                    <li key={c.id} className={`row${c.ativo ? "" : " inativo"}`}>
+                      <button
+                        type="button"
+                        className="grow abrir"
+                        aria-label={`Abrir ${c.nome}`}
+                        onClick={() => {
+                          setCorrecao(0);
+                          setPainel({ tipo: "detalhe", id: c.id });
+                        }}
+                      >
+                        <span className="t">{c.nome}</span>
+                        <span className="d">
+                          {[c.telefoneMascarado || mascararTelefoneLista(c.telefone), c.cidade ?? ""]
+                            .filter(Boolean)
+                            .join(" · ") || "Sem telefone nem cidade"}
+                        </span>
+                        {!c.ativo && <span className="pill p-bad">Desativado</span>}
+                        <MarcaPendente visivel={!!c.pendente} />
+                      </button>
+                    </li>
+                  ))}
                 </ul>
               )}
             </div>
@@ -190,13 +193,15 @@ export default function Clientes() {
               key={selecionado.id}
               cliente={selecionado}
               onCancelar={() => setPainel({ tipo: "detalhe", id: selecionado.id })}
-              onSalvo={(c, m) => {
+              onSalvo={(c: Cliente, m) => {
                 notificar(m || "Cliente atualizado.");
+                setCorrecao(c.documentosJaEmitidos ?? 0);
                 setPainel({ tipo: "detalhe", id: c.id });
                 void carregar();
               }}
             />
           )}
+          {painel?.tipo === "detalhe" && correcao > 0 && <AvisoCorrecao quantidade={correcao} />}
           {painel?.tipo === "detalhe" && selecionado && (
             <ClienteDetalhe
               key={selecionado.id}

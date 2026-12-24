@@ -1,8 +1,11 @@
 import { useSyncExternalStore } from "react";
-import { limparBaseLocal } from "@/lib/offline/db";
+import { assumirBaseDoUsuario, limparTudoDoAparelho, registrarUso, usoExpirado } from "@/lib/privacidade/local";
 import { renovar, sair as sairNaApi, type LoginDTO, type Usuario } from "./api";
 
 export type Perfil = Usuario & { senhaProvisoria: boolean };
+
+/** O que vai para o `localStorage`: sem e-mail (HU-32, FR-016). O e-mail só vive na memória, vindo do login ou da renovação. */
+type PerfilGuardado = Omit<Perfil, "email">;
 
 export type Situacao = "verificando" | "anonimo" | "autenticado";
 
@@ -53,8 +56,9 @@ function lerPerfil(): Perfil | null {
   const bruto = armazenamento()?.getItem(CHAVE_PERFIL);
   if (!bruto) return null;
   try {
-    const p = JSON.parse(bruto) as Perfil;
-    return typeof p.id === "number" && typeof p.email === "string" ? p : null;
+    const p = JSON.parse(bruto) as Partial<PerfilGuardado>;
+    if (typeof p.id !== "number" || typeof p.nome !== "string") return null;
+    return { id: p.id, nome: p.nome, perfil: p.perfil ?? "", email: "", senhaProvisoria: p.senhaProvisoria === true };
   } catch {
     return null;
   }
@@ -66,7 +70,8 @@ function perfilDe(dto: LoginDTO): Perfil {
 
 /** Guarda só o perfil: nunca a senha nem o token de renovação (que vive no cookie HttpOnly). */
 function guardarPerfil(p: Perfil) {
-  armazenamento()?.setItem(CHAVE_PERFIL, JSON.stringify(p));
+  const guardado: PerfilGuardado = { id: p.id, nome: p.nome, perfil: p.perfil, senhaProvisoria: p.senhaProvisoria };
+  armazenamento()?.setItem(CHAVE_PERFIL, JSON.stringify(guardado));
 }
 
 function agendar(expiraEm: string) {
@@ -80,6 +85,8 @@ function aplicar(dto: LoginDTO) {
   if (!dto.senhaProvisoria) provisoriaEmMemoria = null;
   const perfil = perfilDe(dto);
   guardarPerfil(perfil);
+  registrarUso();
+  void assumirBaseDoUsuario(perfil.id);
   agendar(dto.expiraEm);
   definir({ situacao: "autenticado", perfil, semRede: false, aviso: "" });
 }
@@ -185,6 +192,13 @@ export function iniciar() {
     void concluirSaidaPendente();
   });
   const perfil = lerPerfil();
+  if (perfil && usoExpirado()) {
+    // Mais de 30 dias sem abrir o app: apaga os dados do aparelho e pede o login de novo (HU-32, FR-017).
+    void limparTudoDoAparelho();
+    definir({ situacao: "anonimo", aviso: "" });
+    return;
+  }
+  if (perfil) registrarUso();
   if (!perfil) {
     definir({ situacao: "anonimo" });
     void concluirSaidaPendente();
@@ -206,8 +220,8 @@ export async function sair(): Promise<{ adiada: boolean }> {
   }
   if (adiada) armazenamento()?.setItem(CHAVE_SAIDA_PENDENTE, "1");
   encerrarLocal();
-  // Ao sair, a base local (clientes, rascunhos, fila e avisos) é esvaziada (HU-22, FR-017).
-  await limparBaseLocal();
+  // Ao sair, o aparelho é esvaziado: IndexedDB, chave, caches do app e dados do `localStorage` (HU-22 e HU-32, FR-017).
+  await limparTudoDoAparelho();
   definir({
     situacao: "anonimo",
     perfil: null,

@@ -1,9 +1,10 @@
 "use client";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { MSG } from "@/lib/auth/api";
 import { expirarSessao } from "@/lib/auth/sessao";
 import { telefoneValido } from "@/lib/clientes/telefone";
 import {
+  buscarFornecedor,
   CATEGORIAS_FORNECEDOR,
   criarFornecedor,
   editarFornecedor,
@@ -69,6 +70,38 @@ export default function FornecedorForm({
   const [geral, setGeral] = useState("");
   const [enviando, setEnviando] = useState(false);
   const emEnvio = useRef(false);
+  // A lista traz só contato mascarado: na edição, o telefone completo vem do detalhe antes de liberar o salvamento (HU-32, FR-007).
+  const [carregando, setCarregando] = useState(() => !!fornecedor && fornecedor.telefone === undefined);
+  const [falhaCarga, setFalhaCarga] = useState("");
+
+  useEffect(() => {
+    if (!fornecedor || fornecedor.telefone !== undefined) return;
+    let vivo = true;
+    if (!navigator.onLine) {
+      void Promise.resolve().then(() => vivo && setCarregando(false));
+      return () => {
+        vivo = false;
+      };
+    }
+    void buscarFornecedor(fornecedor.id).then((r) => {
+      if (!vivo) return;
+      if (r.ok && r.dados) {
+        const d = r.dados;
+        setF((a) => ({ ...a, telefone: formatarContato(d.telefone), whatsapp: formatarContato(d.whatsapp) }));
+      } else if (!r.ok && r.tipo === "sessao") {
+        expirarSessao(MSG.sessao);
+      } else if (!r.ok) {
+        setFalhaCarga(r.mensagem);
+        return;
+      }
+      setCarregando(false);
+    });
+    return () => {
+      vivo = false;
+    };
+    // Só recarrega se mudar o fornecedor, não a cada atualização da lista.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fornecedor?.id]);
 
   function alternarCategoria(c: CategoriaFornecedor) {
     setF((a) => ({
@@ -79,7 +112,7 @@ export default function FornecedorForm({
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
-    if (emEnvio.current) return;
+    if (emEnvio.current || carregando) return;
     setGeral("");
     const invalidos = validarFornecedor(f);
     setErros(invalidos);
@@ -214,6 +247,16 @@ export default function FornecedorForm({
         />
         {erro("prazoMedioDias")}
       </div>
+      {carregando && !falhaCarga && (
+        <p className="vazio" role="status">
+          Carregando dados do fornecedor…
+        </p>
+      )}
+      {falhaCarga && (
+        <div className="erro" role="alert">
+          {falhaCarga}
+        </div>
+      )}
       {geral && (
         <div className="erro" role="alert">
           {geral}
@@ -223,7 +266,7 @@ export default function FornecedorForm({
         <button type="button" className="btn ghost" onClick={onCancelar}>
           Cancelar
         </button>
-        <button type="submit" className="btn" disabled={enviando}>
+        <button type="submit" className="btn" disabled={enviando || carregando}>
           {enviando ? "Salvando…" : "Salvar"}
         </button>
       </div>

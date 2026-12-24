@@ -56,13 +56,22 @@ function carregar() {
   return { chamar, guardados, pedidos, ouvintes };
 }
 
+function carregarComCaches(nomes: string[], apagados: string[]) {
+  const ouvintes: Record<string, Ouvinte> = {};
+  const ambiente = { location: { origin: "http://localhost:3217" }, addEventListener: (n: string, f: Ouvinte) => void (ouvintes[n] = f), clients: { claim: async () => undefined } };
+  const caches = { open: async () => ({ put: async () => undefined }), match: async () => undefined, keys: async () => nomes, delete: async (n: string) => (apagados.push(n), true) };
+  const codigo = readFileSync(join(process.cwd(), "public", "sw.js"), "utf8");
+  new Function("self", "caches", "fetch", "URL", codigo)(ambiente, caches, async () => ({}), URL);
+  return { ouvintes };
+}
+
 let sw: ReturnType<typeof carregar>;
 beforeEach(() => {
   sw = carregar();
 });
 
 describe("service worker: o que fica no cache (FR-017, SC-005)", () => {
-  it.each(["/api/auth/login", "/api/auth/renovar", "/api/usuarios", "/api/financeiro/obras", "/api/estoque", "/api/estoque/1/movimentos", "/api/lista-compras/orcamento/1", "/api/lista-compras/orcamento/1/excel", "/api/contratos/orcamento/1", "/api/contratos/5/pdf", "/api/contratos/modelo", "/api/recibos/orcamento/1", "/api/recibos/9/pdf", "/api/materiais", "/api/clientes", "/api/sincronizacao/base"])(
+  it.each(["/api/auth/login", "/api/auth/renovar", "/api/usuarios", "/api/financeiro/obras", "/api/estoque", "/api/estoque/1/movimentos", "/api/lista-compras/orcamento/1", "/api/lista-compras/orcamento/1/excel", "/api/contratos/orcamento/1", "/api/contratos/5/pdf", "/api/contratos/modelo", "/api/recibos/orcamento/1", "/api/recibos/9/pdf", "/api/materiais", "/api/clientes", "/api/clientes/busca", "/api/clientes/7/documento", "/api/clientes/7/dados-do-titular", "/api/privacidade/situacao", "/api/sincronizacao/base"])(
     "%s passa direto pela rede: nada é interceptado nem guardado",
     async (caminho) => {
       expect(await sw.chamar(caminho, { mode: "cors" })).toBe(false);
@@ -75,6 +84,27 @@ describe("service worker: o que fica no cache (FR-017, SC-005)", () => {
     expect(await sw.chamar("/sistema/financeiro")).toBe(false);
     expect(await sw.chamar("/sistema/financeiro/obra-1")).toBe(false);
     expect(sw.guardados.size).toBe(0);
+  });
+
+  it("a tela de privacidade nunca entra no cache (HU-32, FR-023)", async () => {
+    expect(await sw.chamar("/sistema/privacidade")).toBe(false);
+    expect(sw.guardados.size).toBe(0);
+  });
+
+  it("a versão do cache é v2 e a ativação apaga os caches v1 (HU-32, FR-014, D11)", async () => {
+    const apagados: string[] = [];
+    const ambiente = carregarComCaches(["vidro-telas-v1", "vidro-estaticos-v1", "vidro-telas-v2", "vidro-estaticos-v2", "outro"], apagados);
+    let ativacao: Promise<unknown> = Promise.resolve();
+    ambiente.ouvintes.activate({ waitUntil: (p) => void (ativacao = p) });
+    await ativacao;
+    expect(apagados.sort()).toEqual(["vidro-estaticos-v1", "vidro-telas-v1"]);
+  });
+
+  it("as telas guardadas na instalação não são as de dados de cliente", async () => {
+    let instalacao: Promise<unknown> = Promise.resolve();
+    sw.ouvintes.install({ waitUntil: (p) => void (instalacao = p) });
+    await instalacao;
+    expect(sw.pedidos.some((p) => p.includes("privacidade") || p.includes("documentos") || p.includes("/api"))).toBe(false);
   });
 
   it("a tela de lista de compras nunca entra no cache (FR-012)", async () => {
@@ -113,8 +143,8 @@ describe("service worker: o que fica no cache (FR-017, SC-005)", () => {
   it("as telas do sistema e os arquivos do app são guardados", async () => {
     expect(await sw.chamar("/sistema/calculadora")).toBe(true);
     expect(await sw.chamar("/_next/static/chunks/app.js", { mode: "no-cors" })).toBe(true);
-    expect([...(sw.guardados.get("vidro-telas-v1") ?? [])].some((u) => u.includes("/sistema/calculadora"))).toBe(true);
-    expect(sw.guardados.get("vidro-estaticos-v1")?.size).toBeGreaterThan(0);
+    expect([...(sw.guardados.get("vidro-telas-v2") ?? [])].some((u) => u.includes("/sistema/calculadora"))).toBe(true);
+    expect(sw.guardados.get("vidro-estaticos-v2")?.size).toBeGreaterThan(0);
   });
 
   it("a instalação guarda o início e os arquivos citados, sem tela sensível, e não se impõe sobre a versão em uso", async () => {

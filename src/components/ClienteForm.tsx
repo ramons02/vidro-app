@@ -6,6 +6,7 @@ import { expirarSessao } from "@/lib/auth/sessao";
 import {
   buscarCliente,
   criarCliente,
+  documentoDoCliente,
   editarCliente,
   MSG_CLIENTES,
   UFS,
@@ -84,28 +85,44 @@ export default function ClienteForm({
         vivo = false;
       };
     }
-    void buscarCliente(idAlvo).then((r) => {
+    void (async () => {
+      const r = await buscarCliente(idAlvo);
       if (!vivo) return;
-      if (r.ok && r.dados) {
-        const d = r.dados;
-        setF((a) => ({
-          ...a,
-          documento: d.documento ?? "",
-          numero: d.numero ?? "",
-          bairro: d.bairro ?? "",
-          uf: d.uf ?? "",
-          cep: d.cep ?? "",
-          endereco: d.endereco ?? "",
-          cidade: d.cidade ?? "",
-        }));
-      } else if (!r.ok && r.tipo === "sessao") {
-        expirarSessao(MSG.sessao);
-      } else if (!r.ok) {
-        setFalhaCarga(r.mensagem);
+      if (!r.ok) {
+        if (r.tipo === "sessao") {
+          expirarSessao(MSG.sessao);
+          setCarregando(false);
+        } else setFalhaCarga(r.mensagem);
         return;
       }
+      const d = r.dados;
+      if (!d) return setCarregando(false);
+      // A lista traz só dados mascarados: o formulário busca o documento completo, só na memória e só para editar (HU-32, FR-007).
+      let documento = "";
+      if (d.documentoMascarado || d.tipoDocumento) {
+        const doc = await documentoDoCliente(idAlvo);
+        if (!vivo) return;
+        if (!doc.ok) {
+          if (doc.tipo === "sessao") expirarSessao(MSG.sessao);
+          else setFalhaCarga(doc.mensagem);
+          return;
+        }
+        documento = doc.dados?.documento ?? "";
+      }
+      setF((a) => ({
+        ...a,
+        telefone: d.telefone ? formatarTelefone(d.telefone) : a.telefone,
+        email: d.email ?? a.email,
+        documento,
+        numero: d.numero ?? "",
+        bairro: d.bairro ?? "",
+        uf: d.uf ?? "",
+        cep: d.cep ?? "",
+        endereco: d.endereco ?? "",
+        cidade: d.cidade ?? "",
+      }));
       setCarregando(false);
-    });
+    })();
     return () => {
       vivo = false;
     };

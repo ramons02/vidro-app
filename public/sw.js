@@ -1,10 +1,11 @@
 /*
  * Service worker do app (HU-22, FR-001, FR-017, FR-021).
  * - Guarda o essencial para abrir sem conexão: as telas do sistema e os arquivos estáticos do app.
- * - Nunca guarda respostas da API (/api), nem a página pública do 3D (/3d, HU-28), nem as telas de usuários, de financeiro, de estoque, de lista de compras, de contratos e recibos e de dados da vidraçaria.
+ * - Nunca guarda respostas da API (/api), nem a página pública do 3D (/3d, HU-28), nem as telas de usuários, de financeiro, de estoque, de lista de compras, de contratos e recibos, de dados da vidraçaria e de privacidade (HU-32).
  * - Uma nova versão fica esperando e é ativada na próxima abertura do app; a base local (IndexedDB) não é tocada aqui.
  */
-const VERSAO = "v1";
+/* v2 (HU-32, D11): descarta o que a v1 guardou. */
+const VERSAO = "v2";
 const CACHE_TELAS = "vidro-telas-" + VERSAO;
 const CACHE_ESTATICOS = "vidro-estaticos-" + VERSAO;
 
@@ -22,7 +23,7 @@ const TELAS = [
 ];
 const ESTATICOS = ["/manifest.webmanifest", "/logo.png", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/maskable-512.png"];
 /** Telas que nunca entram no cache (FR-017). */
-const SEM_CACHE = [/^\/api(\/|$)/, /^\/3d(\/|$)/, /^\/sistema\/usuarios(\/|$)/, /^\/sistema\/financeiro(\/|$)/, /^\/sistema\/estoque(\/|$)/, /^\/sistema\/compras(\/|$)/, /^\/sistema\/documentos(\/|$)/, /^\/sistema\/vidracaria(\/|$)/, /^\/sonda\.txt$/, /^\/sw\.js$/];
+const SEM_CACHE = [/^\/api(\/|$)/, /^\/3d(\/|$)/, /^\/sistema\/usuarios(\/|$)/, /^\/sistema\/financeiro(\/|$)/, /^\/sistema\/estoque(\/|$)/, /^\/sistema\/compras(\/|$)/, /^\/sistema\/documentos(\/|$)/, /^\/sistema\/vidracaria(\/|$)/, /^\/sistema\/privacidade(\/|$)/, /^\/sonda\.txt$/, /^\/sw\.js$/];
 
 function semCache(caminho) {
   return SEM_CACHE.some((r) => r.test(caminho));

@@ -24,7 +24,7 @@ const COMPLETO: api.ClienteCompleto = {
   endereco: "Rua Exemplo",
   cidade: "Belo Horizonte",
   tipoDocumento: "CNPJ",
-  documento: "12ABC34501DE35",
+  documentoMascarado: "**.***.***/01DE-35",
   numero: "100",
   bairro: "Centro",
   uf: "MG",
@@ -93,6 +93,7 @@ describe("ClienteForm com dados fiscais (HU-30)", () => {
   it("na edição, carrega o detalhe antes de liberar o salvamento e mostra erro de campo da API", async () => {
     const u = userEvent.setup();
     const buscar = vi.spyOn(api, "buscarCliente").mockResolvedValue(ok(COMPLETO));
+    vi.spyOn(api, "documentoDoCliente").mockResolvedValue(ok({ documento: "12ABC34501DE35" }));
     const editar = vi.spyOn(api, "editarCliente").mockResolvedValue({
       ok: false,
       tipo: "validacao",
@@ -131,7 +132,7 @@ describe("ClienteDetalhe com dados fiscais (HU-30)", () => {
         onRemovido={() => {}}
       />,
     );
-    expect(await screen.findByText("CNPJ **.***.***/01DE-35")).toBeInTheDocument();
+    expect(await screen.findByText(/CNPJ \*\*\.\*\*\*\.\*\*\*\/01DE-35/)).toBeInTheDocument();
     expect(screen.queryByText(/12ABC34501DE35/)).not.toBeInTheDocument();
     expect(screen.getByText("30110-000")).toBeInTheDocument();
     expect(screen.getByText("Centro")).toBeInTheDocument();
