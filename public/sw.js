@@ -1,7 +1,7 @@
 /*
  * Service worker do app (HU-22, FR-001, FR-017, FR-021).
  * - Guarda o essencial para abrir sem conexão: as telas do sistema e os arquivos estáticos do app.
- * - Nunca guarda respostas da API (/api), nem as telas de usuários, de financeiro e de estoque.
+ * - Nunca guarda respostas da API (/api), nem as telas de usuários, de financeiro, de estoque e de lista de compras.
  * - Uma nova versão fica esperando e é ativada na próxima abertura do app; a base local (IndexedDB) não é tocada aqui.
  */
 const VERSAO = "v1";
@@ -22,7 +22,7 @@ const TELAS = [
 ];
 const ESTATICOS = ["/manifest.webmanifest", "/logo.png", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/maskable-512.png"];
 /** Telas que nunca entram no cache (FR-017). */
-const SEM_CACHE = [/^\/api(\/|$)/, /^\/sistema\/usuarios(\/|$)/, /^\/sistema\/financeiro(\/|$)/, /^\/sistema\/estoque(\/|$)/, /^\/sonda\.txt$/, /^\/sw\.js$/];
+const SEM_CACHE = [/^\/api(\/|$)/, /^\/sistema\/usuarios(\/|$)/, /^\/sistema\/financeiro(\/|$)/, /^\/sistema\/estoque(\/|$)/, /^\/sistema\/compras(\/|$)/, /^\/sonda\.txt$/, /^\/sw\.js$/];
 
 function semCache(caminho) {
   return SEM_CACHE.some((r) => r.test(caminho));

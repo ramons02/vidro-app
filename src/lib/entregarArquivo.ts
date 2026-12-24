@@ -1,6 +1,6 @@
 /** Entrega o arquivo: compartilhamento nativo em aparelho de toque que aceita arquivos; do contrário, download. */
-export async function entregarArquivo(blob: Blob, nome: string, compartilhar: boolean): Promise<"ok" | "cancelado"> {
-  const arquivo = new File([blob], nome, { type: "application/pdf" });
+export async function entregarArquivo(blob: Blob, nome: string, compartilhar: boolean, tipo = "application/pdf"): Promise<"ok" | "cancelado"> {
+  const arquivo = new File([blob], nome, { type: tipo });
   if (compartilhar && navigator.maxTouchPoints > 0 && typeof navigator.canShare === "function" && navigator.canShare({ files: [arquivo] })) {
     try {
       await navigator.share({ files: [arquivo], title: nome });

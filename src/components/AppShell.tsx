@@ -43,6 +43,7 @@ const TITULOS: Record<string, string> = {
   "/sistema/agenda": "Agenda",
   "/sistema/financeiro": "Financeiro",
   "/sistema/estoque": "Estoque",
+  "/sistema/compras": "Lista de compras",
   "/sistema/orcamentos": "Orçamentos",
   "/sistema/orcamentos/novo": "Novo orçamento",
 };
