@@ -16,27 +16,32 @@ body {
   background: #fff;
 }
 
-.home {
+.nao-encontrado {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 20px;
+  gap: 14px;
   padding: 24px;
   text-align: center;
-  background: linear-gradient(160deg, #100072, #2a1a9e);
-  color: #fff;
 }
-.home img {
-  width: min(300px, 80%);
-  height: auto;
+.nao-encontrado h1 {
+  margin: 0;
+  color: var(--indigo);
 }
-.home-btn {
-  background: #27b4d8;
+.nao-encontrado p {
+  margin: 0;
+  color: #55546e;
+}
+.nao-encontrado-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  background: var(--indigo);
   color: #fff;
   font-weight: 700;
-  padding: 12px 28px;
+  padding: 0 28px;
   border-radius: 12px;
   text-decoration: none;
 }
