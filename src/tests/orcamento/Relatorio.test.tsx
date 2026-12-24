@@ -35,6 +35,13 @@ describe("Relatório do orçamento aprovado (FR-007, CA-6)", () => {
     expect(screen.getByRole("link", { name: "Lista de compras" })).toHaveAttribute("href", `/sistema/compras?orcamento=${o.idServidor ?? 41}`);
   });
 
+  it("tem o atalho para contratos e recibos do orçamento (HU-27)", () => {
+    const o = semearSincronizado("APROVADO");
+    servidorFalso({ rotas: [ROTA_PROPOSTA("APROVADO")] });
+    render(<Relatorio referencia={String(o.idServidor ?? 41)} />);
+    expect(screen.getByRole("link", { name: "Contratos e recibos" })).toHaveAttribute("href", `/sistema/documentos?orcamento=${o.idServidor ?? 41}`);
+  });
+
   it("mostra quatro abas e a Proposta com a folha na aba inicial", async () => {
     const o = semearSincronizado("APROVADO");
     servidorFalso({ rotas: [ROTA_PROPOSTA("APROVADO")] });

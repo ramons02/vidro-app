@@ -12,6 +12,7 @@ const MODULOS: { href: string; titulo: string; descricao: string; icone: NomeIco
   { href: "/sistema/compras", titulo: "Lista de compras", descricao: "O que comprar, por fornecedor, com Excel", icone: "box" },
   { href: "/sistema/agenda", titulo: "Agenda", descricao: "Medições e instalações marcadas", icone: "ruler" },
   { href: "/sistema/financeiro", titulo: "Financeiro", descricao: "Lucro, saldo e lançamentos por obra", icone: "box" },
+  { href: "/sistema/documentos", titulo: "Contratos e recibos", descricao: "Gerar do orçamento aprovado, com PDF e WhatsApp", icone: "layers" },
   { href: "/sistema/usuarios", titulo: "Usuários", descricao: "Administradores do sistema", icone: "users" },
 ];
 
