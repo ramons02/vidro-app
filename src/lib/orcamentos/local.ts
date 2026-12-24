@@ -60,6 +60,7 @@ export type DadosNovo = {
   descricao: string;
   percentualInstalacao: string;
   validadeDias: string;
+  solicitarNf?: boolean;
   item: {
     materialId: number | null;
     larguraCm: string;
@@ -81,6 +82,7 @@ export function novoRascunho(d: DadosNovo): OrcamentoLocal {
     descricao: d.descricao,
     percentualInstalacao: d.percentualInstalacao,
     validadeDias: d.validadeDias,
+    ...(d.solicitarNf !== undefined ? { solicitarNf: d.solicitarNf } : {}),
     itens: [itemVazio(d.item.materialId, d.item)],
     sincronizado: false,
     ultimaAlteracao: new Date().toISOString(),

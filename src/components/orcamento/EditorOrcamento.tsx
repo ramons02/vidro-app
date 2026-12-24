@@ -20,6 +20,8 @@ import CamposOrcamento, { type DadosCampos, type ErrosCampos } from "./CamposOrc
 import ItemEsquadria, { RodapeEsquadria, type ExibicaoEsquadria } from "./ItemEsquadria";
 import MarcaPendente from "../offline/MarcaPendente";
 import ItemVidro from "./ItemVidro";
+import { tipoDocumentoDe } from "@/lib/orcamentos/notaFiscal";
+import SolicitarNotaRemota from "./SolicitarNotaRemota";
 import ResumoOrcamento from "./ResumoOrcamento";
 
 /** Pausa de edição que dispara o salvamento automático (FR-005). */
@@ -367,7 +369,9 @@ export default function EditorOrcamento({ referencia }: { referencia: string }) 
     validadeDias: orc.validadeDias,
     desconto: orc.desconto ?? "",
     formaPagamento: orc.formaPagamento ?? null,
+    solicitarNf: orc.solicitarNf === true,
   };
+  const tipoDoc = tipoDocumentoDe(orc.clienteId, catalogo?.clientes ?? []);
 
   return (
     <>
@@ -418,6 +422,9 @@ export default function EditorOrcamento({ referencia }: { referencia: string }) 
       <Link href={`/sistema/orcamentos/${orc.idLocal}/proposta`} className="btn ghost block">
         Ver proposta
       </Link>
+      {leitura && orc.status !== "RECUSADO" && orc.idServidor !== undefined && (
+        <SolicitarNotaRemota key={`${orc.idServidor}-${tipoDoc ?? ""}`} idServidor={orc.idServidor} inicial={orc.servidor?.solicitarNf ?? orc.solicitarNf} tipoDocumento={tipoDoc} />
+      )}
       <CamposOrcamento
         dados={dados}
         erros={errosCampos}

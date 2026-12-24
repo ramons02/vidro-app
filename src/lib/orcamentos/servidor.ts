@@ -15,6 +15,7 @@ export function doServidor(d: OrcamentoDTO): OrcamentoLocal {
     validadeDias: String(d.validadeDias),
     desconto: d.desconto && Number(d.desconto) > 0 ? d.desconto.replace(".", ",") : "",
     formaPagamento: d.formaPagamento ?? null,
+    solicitarNf: d.solicitarNf === true,
     itens: d.itens.map((i) => ({
       idLocal: `${d.idLocal}-${i.id}`,
       idServidor: i.id,
