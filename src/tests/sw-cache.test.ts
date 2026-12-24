@@ -62,7 +62,7 @@ beforeEach(() => {
 });
 
 describe("service worker: o que fica no cache (FR-017, SC-005)", () => {
-  it.each(["/api/auth/login", "/api/auth/renovar", "/api/usuarios", "/api/financeiro/obras", "/api/materiais", "/api/clientes", "/api/sincronizacao/base"])(
+  it.each(["/api/auth/login", "/api/auth/renovar", "/api/usuarios", "/api/financeiro/obras", "/api/estoque", "/api/estoque/1/movimentos", "/api/materiais", "/api/clientes", "/api/sincronizacao/base"])(
     "%s passa direto pela rede: nada é interceptado nem guardado",
     async (caminho) => {
       expect(await sw.chamar(caminho, { mode: "cors" })).toBe(false);
@@ -74,6 +74,11 @@ describe("service worker: o que fica no cache (FR-017, SC-005)", () => {
     expect(await sw.chamar("/sistema/usuarios")).toBe(false);
     expect(await sw.chamar("/sistema/financeiro")).toBe(false);
     expect(await sw.chamar("/sistema/financeiro/obra-1")).toBe(false);
+    expect(sw.guardados.size).toBe(0);
+  });
+
+  it("a tela de estoque nunca entra no cache (FR-012, FR-015)", async () => {
+    expect(await sw.chamar("/sistema/estoque")).toBe(false);
     expect(sw.guardados.size).toBe(0);
   });
 
@@ -99,6 +104,6 @@ describe("service worker: o que fica no cache (FR-017, SC-005)", () => {
     await instalacao;
     expect(sw.pedidos).toContain("/sistema");
     expect(sw.pedidos).toContain("/_next/static/chunks/app.js");
-    expect(sw.pedidos.some((p) => p.startsWith("/api") || p.includes("usuarios") || p.includes("financeiro"))).toBe(false);
+    expect(sw.pedidos.some((p) => p.startsWith("/api") || p.includes("usuarios") || p.includes("financeiro") || p.includes("estoque"))).toBe(false);
   });
 });
