@@ -4,12 +4,28 @@ const nextConfig: NextConfig = {
   // Gera .next/standalone para a imagem de produção (a infra não precisa mais acrescentar esta linha).
   output: "standalone",
   cacheComponents: true,
+  // Não anuncia a tecnologia do servidor nas respostas.
+  poweredByHeader: false,
+  // Sem mapas de código no navegador (padrão do Next, fixado aqui de propósito).
+  productionBrowserSourceMaps: false,
   partialPrefetching: true,
   // Em desenvolvimento a API roda em outra porta; o proxy mantém a mesma origem
   // (necessária ao cookie SameSite=Strict). Em produção quem faz isso é o proxy HTTPS.
   // O service worker nunca fica em cache longo: a nova versão é buscada a cada abertura (HU-22, FR-021).
   async headers() {
     return [
+      // Proteções do navegador em todas as rotas. O app é publicado fora do proxy da VPS, então os cabeçalhos
+      // precisam sair daqui. Regras mais específicas abaixo sobrepõem estas.
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'" },
+        ],
+      },
       {
         source: "/sw.js",
         headers: [
