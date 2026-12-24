@@ -27,9 +27,14 @@ export default function Relatorio({ referencia }: { referencia: string }) {
     <>
       <h2>Relatório</h2>
       {id !== null && (
-        <Link className="btn ghost atalho-compras" href={`/sistema/compras?orcamento=${id}`}>
-          Lista de compras
-        </Link>
+        <>
+          <Link className="btn ghost atalho-compras" href={`/sistema/compras?orcamento=${id}`}>
+            Lista de compras
+          </Link>
+          <Link className="btn ghost atalho-compras" href={`/sistema/documentos?orcamento=${id}`}>
+            Contratos e recibos
+          </Link>
+        </>
       )}
       <div className="abas" role="tablist" aria-label="Relatório do orçamento">
         {abasRelatorio.map((a) => (

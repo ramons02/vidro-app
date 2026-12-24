@@ -138,6 +138,26 @@ describe("Mais: Lista de compras", () => {
   });
 });
 
+describe("Mais: Contratos e recibos (HU-27)", () => {
+  it("tem a entrada para /sistema/documentos", () => {
+    render(<Mais />);
+    expect(screen.getByRole("link", { name: /Contratos e recibos/ })).toHaveAttribute("href", "/sistema/documentos");
+  });
+
+  it("a tela tem título próprio e mantém o Mais marcado", () => {
+    mocks.caminho = "/sistema/documentos";
+    render(
+      <AppShell>
+        <p>x</p>
+      </AppShell>,
+    );
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Contratos e recibos");
+    for (const nav of screen.getAllByRole("navigation", { name: "Principal" })) {
+      expect(nav.querySelector('a[href="/sistema/mais"]')).toHaveAttribute("aria-current", "page");
+    }
+  });
+});
+
 describe("Calculadora na navegação", () => {
   it("tem o item Calc. nas duas barras e o título Calculadora", () => {
     mocks.caminho = "/sistema/calculadora";

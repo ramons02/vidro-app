@@ -396,7 +396,7 @@ a.btn.block { margin-bottom: 12px; }
 
 /* lista de compras (HU-26) */
 .compras-exportar { margin-bottom: 12px; }
-.atalho-compras { margin-bottom: 12px; text-decoration: none; }
+.atalho-compras { margin-bottom: 12px; text-decoration: none; display: flex; }
 .compras-grupo { margin-bottom: 12px; min-width: 0; }
 .compras-itens { list-style: none; margin: 0; padding: 0; }
 .compras-item { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
@@ -409,3 +409,20 @@ a.btn.block { margin-bottom: 12px; }
 .compras-aviso { margin: 0; }
 .compras-aviso + .compras-aviso { margin-top: 4px; }
 .compras-geral { font-size: 18px; font-weight: 800; align-items: flex-end; overflow-wrap: anywhere; }
+
+/* contratos e recibos (HU-27) */
+.papel h4 { font-size: 16px; color: #100072; margin: 0 0 10px; overflow-wrap: anywhere; }
+.papel p { margin: 0 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.papel-complemento { color: var(--mut); font-size: 12px; }
+.papel-dados { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 4px 12px; margin: 10px 0; padding-top: 8px; border-top: 1px solid var(--line); font-size: 13px; }
+.papel-dados dt { color: var(--mut); font-weight: 600; }
+.papel-dados dd { margin: 0; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.papel-data { color: var(--mut); font-size: 12px; }
+.papel-assina { margin-top: 14px; font-weight: 700; color: #100072; border-top: 2px solid #27B4D8; padding-top: 6px; }
+.papel-selo { margin-left: 8px; vertical-align: middle; }
+.papel.cancelado { opacity: 0.7; }
+.lista-recibos { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.lista-recibos li { min-width: 0; }
+.modelo-texto { font-family: inherit; line-height: 1.5; resize: vertical; min-height: 160px; }
+.modelo-campos { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.modelo-campos code { display: inline-block; background: #eef1f8; color: #100072; border-radius: 6px; padding: 2px 6px; font-size: 12px; overflow-wrap: anywhere; }
