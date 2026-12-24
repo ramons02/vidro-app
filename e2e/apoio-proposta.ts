@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { simularProjeto3d } from "./apoio-projeto3d";
 import { abrirNovoOrcamento, criarOrcamento, entrar, simularOrcamentos } from "./apoio-orcamento";
 
 export const URL_WHATSAPP = "https://wa.me/5531988221010?text=Ol%C3%A1%2C%20Maria";
@@ -68,6 +69,7 @@ export async function simularProposta(page: Page) {
       }),
     );
   });
+  await simularProjeto3d(page);
   await page.context().route("https://wa.me/**", (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<p>WhatsApp</p>" }));
   return estado;
 }

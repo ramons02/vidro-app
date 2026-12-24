@@ -92,6 +92,14 @@ describe("service worker: o que fica no cache (FR-017, SC-005)", () => {
     expect(sw.guardados.size).toBe(0);
   });
 
+  it("a página pública do projeto 3D e a foto nunca são interceptadas nem guardadas (HU-28, FR-014)", async () => {
+    const token = "A".repeat(43);
+    expect(await sw.chamar(`/3d/${token}`)).toBe(false);
+    expect(await sw.chamar(`/api/publico/projeto-3d/${token}`, { mode: "cors" })).toBe(false);
+    expect(await sw.chamar(`/api/publico/projeto-3d/${token}/foto`, { mode: "no-cors" })).toBe(false);
+    expect(sw.guardados.size).toBe(0);
+  });
+
   it("só requisições GET são tratadas", async () => {
     expect(await sw.chamar("/sistema", { method: "POST" })).toBe(false);
   });
