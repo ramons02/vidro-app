@@ -164,7 +164,7 @@ describe("sincronização da fila", () => {
   });
 
   it("cliente novo vai antes do orçamento e o rascunho é reapontado para o id oficial (FR-026)", async () => {
-    const cliente = cadastrarClienteOffline({ nome: "Cliente Novo", telefone: "", email: "", endereco: "", cidade: "" });
+    const cliente = cadastrarClienteOffline({ nome: "Cliente Novo", telefone: "", email: "", endereco: "", cidade: "", documento: "", numero: "", bairro: "", uf: "", cep: "" });
     const r = rascunho("Obra", { clienteId: cliente.id, clienteIdLocal: cliente.idLocal! });
     const api = servidorSincronizacao({ base: () => baseVazia({ clientes: [{ id: 500, nome: "Cliente Novo", telefone: null, endereco: null, cidade: null }] }) });
     await sincronizarAgora();

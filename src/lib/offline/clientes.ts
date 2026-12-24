@@ -1,16 +1,21 @@
 import type { Cliente, ClienteForm } from "@/lib/clientes/api";
+import { documentoParaEnvio, tipoDoDocumento } from "@/lib/clientes/documento";
 import { gravarItem, lerItem, novoUuid } from "./db";
 import { enfileirar } from "./fila";
 import { atualizarPendencias } from "./pendencias";
 
 /**
  * Armazém `clientes` da base local (FR-003, FR-026): só nome, telefone, endereço e cidade (FR-018), mais o que a tela
- * precisa para listar. Cliente cadastrado sem conexão fica `pendente`, com `idLocal` e um id temporário negativo.
+ * precisa para listar. Documento, número, bairro, UF e CEP nunca entram aqui, só o tipo do documento (HU-30, FR-004). Cliente cadastrado sem conexão fica `pendente`, com `idLocal` e um id temporário negativo.
  */
 export type ClienteLocal = Cliente & { pendente?: boolean };
 export type CopiaClientes = { clientes: ClienteLocal[]; atualizadoEm: string };
 
-const MINIMO = (c: ClienteLocal): ClienteLocal => ({ ...c, email: null });
+const MINIMO = (c: ClienteLocal): ClienteLocal => {
+  const { documento: _d, numero: _n, bairro: _b, uf: _u, cep: _c, ...resto } = c as ClienteLocal & Record<string, unknown>;
+  void [_d, _n, _b, _u, _c];
+  return { ...(resto as ClienteLocal), email: null };
+};
 
 export function lerCopiaClientes(): CopiaClientes | null {
   return lerItem<CopiaClientes>("clientes", "lista");
@@ -47,6 +52,11 @@ export function cadastrarClienteOffline(f: ClienteForm): ClienteLocal {
     email: vazioNulo(f.email),
     endereco: vazioNulo(f.endereco),
     cidade: vazioNulo(f.cidade),
+    documento: documentoParaEnvio(f.documento),
+    numero: vazioNulo(f.numero),
+    bairro: vazioNulo(f.bairro),
+    uf: vazioNulo(f.uf),
+    cep: vazioNulo(f.cep.replace(/\D/g, "")),
     idLocal,
   };
   const cliente: ClienteLocal = {
@@ -56,6 +66,7 @@ export function cadastrarClienteOffline(f: ClienteForm): ClienteLocal {
     email: null,
     endereco: dados.endereco,
     cidade: dados.cidade,
+    tipoDocumento: tipoDoDocumento(f.documento),
     ativo: true,
     idLocal,
     pendente: true,

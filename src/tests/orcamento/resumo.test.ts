@@ -23,6 +23,7 @@ describe("resumo do orçamento calculado no aparelho", () => {
       areaTotalExibicao: "5.28",
       valorItens: "2216.40",
       instalacao: "332.46",
+      desconto: "0.00",
       total: "2548.86",
     });
   });

@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import DataConclusao from "@/components/orcamento/DataConclusao";
 import Proposta from "@/components/proposta/Proposta";
 import GuiaObra from "@/components/relatorio/GuiaObra";
 import PlanoCorte from "@/components/relatorio/PlanoCorte";
@@ -36,6 +37,7 @@ export default function Relatorio({ referencia }: { referencia: string }) {
           </Link>
         </>
       )}
+      <DataConclusao idServidor={id} />
       <div className="abas" role="tablist" aria-label="Relatório do orçamento">
         {abasRelatorio.map((a) => (
           <button

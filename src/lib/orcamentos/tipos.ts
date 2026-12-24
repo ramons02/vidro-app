@@ -1,3 +1,5 @@
+import type { FormaPagamento } from "./pagamento";
+
 export type StatusOrcamento = "RASCUNHO" | "ENVIADO" | "APROVADO" | "RECUSADO";
 
 export type TipoItem = "VIDRO" | "ESQUADRIA";
@@ -81,6 +83,11 @@ export type OrcamentoDTO = {
   valorItens: string;
   valorInstalacao: string;
   valorTotal: string;
+  /** Desconto em R$ (HU-30). Ausente em respostas de versões anteriores da API: vale "0.00". */
+  desconto?: string;
+  formaPagamento?: FormaPagamento | null;
+  /** Só em orçamento aprovado. */
+  dataConclusao?: string | null;
   versao: number;
   atualizadoEm: string;
   congeladoEm: string | null;
@@ -105,6 +112,9 @@ export type OrcamentoLocal = {
   /** Texto do campo, por exemplo "15". */
   percentualInstalacao: string;
   validadeDias: string;
+  /** Desconto em reais como digitado (HU-30); vazio vale zero. */
+  desconto?: string;
+  formaPagamento?: FormaPagamento | null;
   itens: ItemLocal[];
   /** Falso enquanto houver alteração que o servidor ainda não confirmou. */
   sincronizado: boolean;

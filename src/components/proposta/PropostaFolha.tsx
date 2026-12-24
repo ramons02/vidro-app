@@ -1,4 +1,5 @@
 import { formatarMoeda } from "@/lib/decimal";
+import { rotuloPagamento } from "@/lib/orcamentos/pagamento";
 import { MSG_PROPOSTA, type PropostaView } from "@/lib/propostas/tipos";
 
 /** "15.00" vira "15"; "12.50" vira "12,5". */
@@ -48,11 +49,22 @@ export default function PropostaFolha({ proposta: p }: { proposta: PropostaView 
           <span>Instalação ({rotuloPercentual(p.percentualInstalacao)}%)</span>
           <span>{formatarMoeda(p.valorInstalacao)}</span>
         </div>
+        {Number(p.desconto) > 0 && (
+          <div>
+            <span>Desconto</span>
+            <span>- {formatarMoeda(p.desconto)}</span>
+          </div>
+        )}
         <div className="big">
           <span>Total</span>
           <span>{formatarMoeda(p.valorTotal)}</span>
         </div>
       </div>
+      {p.formaPagamento && (
+        <p>
+          <b>Forma de pagamento:</b> {rotuloPagamento(p.formaPagamento)}
+        </p>
+      )}
       <p className="folha-slogan">{MSG_PROPOSTA.slogan}</p>
     </article>
   );

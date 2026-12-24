@@ -78,7 +78,7 @@ describe("consulta de clientes offline", () => {
 
   it("cliente pendente não oferece editar, desativar nem remover", async () => {
     const u = userEvent.setup();
-    const novo = cadastrarClienteOffline({ nome: "Pendente", telefone: "", email: "", endereco: "", cidade: "" });
+    const novo = cadastrarClienteOffline({ nome: "Pendente", telefone: "", email: "", endereco: "", cidade: "", documento: "", numero: "", bairro: "", uf: "", cep: "" });
     render(<Clientes />);
     await u.click(await screen.findByRole("button", { name: "Abrir Pendente" }));
     expect(screen.queryByRole("button", { name: "Desativar" })).toBeNull();
@@ -87,7 +87,7 @@ describe("consulta de clientes offline", () => {
   });
 
   it("depois de criado no servidor, o pendente vira o cliente oficial", () => {
-    const novo = cadastrarClienteOffline({ nome: "Pendente", telefone: "", email: "", endereco: "", cidade: "" });
+    const novo = cadastrarClienteOffline({ nome: "Pendente", telefone: "", email: "", endereco: "", cidade: "", documento: "", numero: "", bairro: "", uf: "", cep: "" });
     const antigo = confirmarClienteCriado(novo.idLocal!, 77);
     expect(antigo).toBe(novo.id);
     const c = lerCopiaClientes()!.clientes[0];
@@ -101,7 +101,7 @@ describe("cliente pendente no orçamento", () => {
     const { carregarCatalogo } = await import("@/lib/orcamentos/catalogo");
     const { gravarItem } = await import("@/lib/offline/db");
     gravarItem("materiais", "lista", { materiais: [], atualizadoEm: "2026-12-23T10:00:00.000Z" });
-    const novo = cadastrarClienteOffline({ nome: "Pendente", telefone: "", email: "", endereco: "", cidade: "" });
+    const novo = cadastrarClienteOffline({ nome: "Pendente", telefone: "", email: "", endereco: "", cidade: "", documento: "", numero: "", bairro: "", uf: "", cep: "" });
     const r = await carregarCatalogo();
     if (r.estado !== "ok") throw new Error("sessão");
     expect(r.catalogo.clientes.find((c) => c.id === novo.id)).toMatchObject({ pendente: true, idLocal: novo.idLocal });

@@ -38,6 +38,7 @@ function totaisDoServidor(d: OrcamentoDTO): ResultadoOrcamento {
     areaTotalExibicao: areaParaExibicao(d.areaTotalM2),
     valorItens: d.valorItens,
     instalacao: d.valorInstalacao,
+    desconto: d.desconto ?? "0.00",
     total: d.valorTotal,
   };
 }
@@ -289,7 +290,7 @@ export default function EditorOrcamento({ referencia }: { referencia: string }) 
     [materiais],
   );
   const resumo = useMemo(
-    () => (orc ? montarResumo(orc.itens, orc.percentualInstalacao, precoDe, parametros) : null),
+    () => (orc ? montarResumo(orc.itens, orc.percentualInstalacao, precoDe, parametros, orc.desconto ?? "") : null),
     [orc, precoDe, parametros],
   );
 
@@ -357,12 +358,15 @@ export default function EditorOrcamento({ referencia }: { referencia: string }) 
   if (!p.ok) errosCampos.percentualInstalacao = p.mensagem;
   const v = lerValidade(orc.validadeDias);
   if (!v.ok) errosCampos.validadeDias = v.mensagem;
+  if (resumo.descontoErro) errosCampos.desconto = resumo.descontoErro;
 
   const dados: DadosCampos = {
     clienteId: orc.clienteId,
     descricao: orc.descricao,
     percentualInstalacao: orc.percentualInstalacao,
     validadeDias: orc.validadeDias,
+    desconto: orc.desconto ?? "",
+    formaPagamento: orc.formaPagamento ?? null,
   };
 
   return (
