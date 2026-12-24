@@ -18,6 +18,15 @@ const nextConfig: NextConfig = {
         ],
       },
       { source: "/sonda.txt", headers: [{ key: "Cache-Control", value: "no-store" }] },
+      // Site institucional (HU-24, FR-016): só a raiz, para não mexer no sistema.
+      {
+        source: "/",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "X-Frame-Options", value: "DENY" },
+        ],
+      },
     ];
   },
   async rewrites() {
