@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Icone, { type NomeIcone } from "./Icone";
 import AvisoConexao from "./offline/AvisoConexao";
 import BotaoNovoOrcamento from "./inicio/BotaoNovoOrcamento";
@@ -95,6 +95,30 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [menu, setMenu] = useState(false);
   const [confirmando, setConfirmando] = useState(0);
   const [saindo, setSaindo] = useState(false);
+  const avaRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // Menu da conta: fecha ao tocar/clicar fora ou com Escape. O toque fora não é
+  // bloqueado (sem overlay): fecha o painel e o alvo age normalmente.
+  useEffect(() => {
+    if (!menu) return;
+    function fora(e: PointerEvent) {
+      const alvo = e.target as Node | null;
+      if (alvo && (menuRef.current?.contains(alvo) || avaRef.current?.contains(alvo))) return;
+      setMenu(false);
+    }
+    function tecla(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      setMenu(false);
+      avaRef.current?.focus();
+    }
+    document.addEventListener("pointerdown", fora);
+    document.addEventListener("keydown", tecla);
+    return () => {
+      document.removeEventListener("pointerdown", fora);
+      document.removeEventListener("keydown", tecla);
+    };
+  }, [menu]);
 
   useEffect(() => {
     if (!notificacao) return;
@@ -134,6 +158,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <small>Arte Vidros</small>
           </h1>
           <button
+            ref={avaRef}
             className="ava"
             onClick={() => setMenu(!menu)}
             aria-label="Conta"
@@ -142,7 +167,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             {iniciais(perfil.nome)}
           </button>
           {menu && (
-            <div className="menu" role="menu">
+            <div className="menu" role="menu" ref={menuRef}>
               <b>{perfil.nome}</b>
               {perfil.email && <span>{perfil.email}</span>}
               <span className="pill">Administrador</span>
