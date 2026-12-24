@@ -18,6 +18,16 @@ const nextConfig: NextConfig = {
         ],
       },
       { source: "/sonda.txt", headers: [{ key: "Cache-Control", value: "no-store" }] },
+      // Página pública do projeto 3D (HU-28, FR-014): o endereço leva o token, então nada de cache, indexação nem referenciador.
+      {
+        source: "/3d/:token",
+        headers: [
+          { key: "Cache-Control", value: "no-store" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+        ],
+      },
       // Site institucional (HU-24, FR-016): só a raiz, para não mexer no sistema.
       {
         source: "/",

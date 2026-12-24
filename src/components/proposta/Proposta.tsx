@@ -20,6 +20,7 @@ import ConfirmarDecisao, { type Decisao } from "@/components/orcamento/Confirmar
 import AssinaturaProposta from "./AssinaturaProposta";
 import type { FalhaAssinar } from "./AssinaturaCampo";
 import PropostaFolha from "./PropostaFolha";
+import Projeto3dProposta from "./Projeto3dProposta";
 
 const ROTULO_STATUS: Record<StatusOrcamento, string> = {
   RASCUNHO: "Rascunho",
@@ -271,6 +272,7 @@ export default function Proposta({ referencia }: { referencia: string }) {
       )}
       <AgendamentosDoOrcamento orcamentoId={idServidor} />
       <PropostaFolha proposta={view} />
+      <Projeto3dProposta orcamentoId={gravado ? idServidor : null} online={online} referencia={orc?.idLocal ?? referencia} />
       <AssinaturaProposta
         idServidor={idServidor}
         status={status}
