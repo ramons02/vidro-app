@@ -26,7 +26,7 @@ describe("página pública do projeto 3D (CA-4, CA-5, FR-017)", () => {
     expect(screen.getByText("Ilustração gerada a partir das medidas do orçamento. Cores e acabamentos podem variar.")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Arte Vidros" })).toBeInTheDocument();
     expect(screen.getByText(/150 cm/)).toBeInTheDocument();
-    expect(screen.getByText(/Temperado incolor 8mm/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Temperado incolor 8mm/).length).toBeGreaterThan(0);
   });
 
   it("vários itens: seletor 'Item 1 de 3' troca o modelo", async () => {

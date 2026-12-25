@@ -17,6 +17,8 @@ function deItem(i: ItemBruto): ItemProjeto3d {
     larguraCm: numero(i.larguraCm),
     alturaCm: numero(i.alturaCm),
     quantidade: numero(i.quantidade),
+    modelo: i.modelo ? String(i.modelo) : null,
+    categoria: i.categoria ? String(i.categoria) : null,
   };
 }
 

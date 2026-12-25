@@ -17,10 +17,13 @@ vi.mock("next/link", () => ({
 }));
 vi.mock("@/components/projeto3d/Cena3d", () => ({
   default: (p: { item: { rotulo: string }; ambiente?: { posicao: { x: number; y: number }; onMover?: (x: number, y: number) => void } }) => (
-    <div data-testid="cena" data-item={p.item.rotulo}>
-      <button type="button" onClick={() => p.ambiente?.onMover?.(0.25, 0.75)}>
-        mover peça
-      </button>
+    // Só a cena sobre a foto é a "cena"; a maquete do sistema (HU-33) tem o seu próprio teste.
+    <div data-testid={p.ambiente ? "cena" : "cena-peca"} data-item={p.item.rotulo}>
+      {p.ambiente && (
+        <button type="button" onClick={() => p.ambiente?.onMover?.(0.25, 0.75)}>
+          mover peça
+        </button>
+      )}
     </div>
   ),
 }));

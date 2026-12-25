@@ -1,7 +1,7 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { estiloMarcador, moverPara, projetarAmbiente } from "@/lib/projeto3d/ambiente";
-import { corDoPerfil, corDoVidro, montarModelo } from "@/lib/projeto3d/modelo";
+import { afastamento, COR_FERRAGEM, COR_VEDACAO, corDoPerfil, corDoVidro, montarModelo, rotuloDaFamilia, type FamiliaMaquete, type Peca } from "@/lib/projeto3d/maquete";
 import type { ItemProjeto3d, Posicao } from "@/lib/projeto3d/tipos";
 
 export type AmbienteCena = {
@@ -15,6 +15,10 @@ export type AmbienteCena = {
 
 type Props = {
   item: ItemProjeto3d;
+  /** Ver a peça como outro modelo (só na tela do sistema). */
+  como?: FamiliaMaquete | null;
+  /** Visão explodida: afasta as peças (HU-33, FR-009). */
+  explodir?: boolean;
   ambiente?: AmbienteCena | null;
   /** Cada incremento volta a câmera para a vista inicial. */
   reinicio: number;
@@ -22,7 +26,7 @@ type Props = {
   onFalha?: () => void;
 };
 
-type Controle = { atualizar: () => void; reiniciar: () => void };
+type Controle = { atualizar: () => void; reiniciar: () => void; explodir: (f: number) => void };
 
 const GRAU = Math.PI / 180;
 
@@ -31,13 +35,15 @@ const GRAU = Math.PI / 180;
  * em órbita (girar e aproximar, com limites). Com ambiente: a foto é o fundo e a peça vai num canvas transparente por cima,
  * em câmera ortográfica, na posição relativa à foto (research D2).
  */
-export default function Cena3d({ item, ambiente, reinicio, onFalha }: Props) {
+export default function Cena3d({ item, como, explodir = false, ambiente, reinicio, onFalha }: Props) {
   const caixa = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const controle = useRef<Controle | null>(null);
   const posicao = useRef<Posicao | null>(ambiente?.posicao ?? null);
   const falha = useRef(onFalha);
   const emAmbiente = !!ambiente;
+  const modelo = useMemo(() => montarModelo(item, como), [item, como]);
+  const fator = useRef(explodir ? 1 : 0);
 
   useEffect(() => {
     falha.current = onFalha;
@@ -51,6 +57,11 @@ export default function Cena3d({ item, ambiente, reinicio, onFalha }: Props) {
   useEffect(() => {
     controle.current?.reiniciar();
   }, [reinicio]);
+
+  useEffect(() => {
+    fator.current = explodir ? 1 : 0;
+    controle.current?.explodir(fator.current);
+  }, [explodir]);
 
   useEffect(() => {
     let vivo = true;
@@ -68,24 +79,69 @@ export default function Cena3d({ item, ambiente, reinicio, onFalha }: Props) {
         return;
       }
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.setClearColor(emAmbiente ? 0x000000 : 0xeef3f8, emAmbiente ? 0 : 1);
+      renderer.setClearColor(emAmbiente ? 0x000000 : 0xd5dde6, emAmbiente ? 0 : 1);
 
-      const modelo = montarModelo(item);
       const grupo = new THREE.Group();
       const geometrias: { dispose: () => void }[] = [];
       const materiais: { dispose: () => void }[] = [];
-      const perfil = new THREE.MeshStandardMaterial({ color: corDoPerfil(item.corPerfil), metalness: 0.45, roughness: 0.5 });
+      const metal = (cor: string, metalness: number, roughness: number) => new THREE.MeshStandardMaterial({ color: cor, metalness, roughness });
       const v = corDoVidro(item.vidro);
-      const vidro = new THREE.MeshStandardMaterial({ color: v.cor, transparent: true, opacity: v.opacidade, roughness: 0.1, metalness: 0.1, depthWrite: false });
-      materiais.push(perfil, vidro);
+      const trans = (cor: string, opacidade: number) => new THREE.MeshStandardMaterial({ color: cor, transparent: true, opacity: opacidade, roughness: 0.1, metalness: 0.1, depthWrite: false });
+      const porPapel: Record<Peca["papel"], InstanceType<typeof THREE.MeshStandardMaterial>> = {
+        marco: metal(corDoPerfil(item.corPerfil), 0.45, 0.5),
+        trilho: metal(corDoPerfil(item.corPerfil), 0.45, 0.5),
+        perfilFolha: metal(corDoPerfil(item.corPerfil), 0.45, 0.5),
+        vidro: trans(v.cor, v.opacidade),
+        espelho: metal("#c7d0d6", 0.85, 0.12),
+        ferragem: metal(COR_FERRAGEM, 0.8, 0.35),
+        vedacao: metal(COR_VEDACAO, 0.1, 0.9),
+        borda: trans("#eaf8fb", 0.75),
+      };
+      materiais.push(...Object.values(porPapel));
+      const linha = new THREE.LineBasicMaterial({ color: 0x20262e, transparent: true, opacity: 0.55 });
+      const linhaVidro = new THREE.LineBasicMaterial({ color: 0x4f7c8c, transparent: true, opacity: 0.8 });
+      materiais.push(linha, linhaVidro);
+      // Geometrias reaproveitadas por forma e medida: poucas geometrias para o celular (FR-012).
+      const cacheG = new Map<string, { g: import("three").BufferGeometry; e: InstanceType<typeof THREE.EdgesGeometry> }>();
+      const geometriaDe = (p: Peca) => {
+        const chave = `${p.forma}:${p.eixo ?? ""}:${p.tamanho.map((n) => n.toFixed(3)).join(",")}`;
+        let c = cacheG.get(chave);
+        if (!c) {
+          let g: import("three").BufferGeometry;
+          if (p.forma === "caixa") g = new THREE.BoxGeometry(p.tamanho[0], p.tamanho[1], p.tamanho[2]);
+          else {
+            const comp = p.eixo === "x" ? p.tamanho[0] : p.eixo === "y" ? p.tamanho[1] : p.tamanho[2];
+            const diam = p.eixo === "x" ? p.tamanho[1] : p.tamanho[0];
+            g = new THREE.CylinderGeometry(diam / 2, diam / 2, comp, 20);
+            if (p.eixo === "z") g.rotateX(Math.PI / 2);
+            if (p.eixo === "x") g.rotateZ(Math.PI / 2);
+          }
+          c = { g, e: new THREE.EdgesGeometry(g, 30) };
+          geometrias.push(c.g, c.e);
+          cacheG.set(chave, c);
+        }
+        return c;
+      };
+      const malhas: { grupo: InstanceType<typeof THREE.Group>; peca: Peca }[] = [];
       for (const p of modelo.pecas) {
-        const g = new THREE.BoxGeometry(p.tamanho[0], p.tamanho[1], p.tamanho[2]);
-        geometrias.push(g);
-        const m = new THREE.Mesh(g, p.papel === "vidro" ? vidro : perfil);
-        m.position.set(...p.centro);
-        if (p.papel === "vidro") m.renderOrder = 1;
-        grupo.add(m);
+        const { g, e } = geometriaDe(p);
+        const unidade = new THREE.Group();
+        const m = new THREE.Mesh(g, porPapel[p.papel]);
+        if (p.papel === "vidro" || p.papel === "borda") m.renderOrder = 1;
+        unidade.add(m);
+        if (p.papel !== "borda" && p.papel !== "vedacao") unidade.add(new THREE.LineSegments(e, p.papel === "vidro" ? linhaVidro : linha));
+        unidade.rotation.set(0, p.giro ?? 0, p.incl ?? 0);
+        unidade.position.set(...p.centro);
+        grupo.add(unidade);
+        malhas.push({ grupo: unidade, peca: p });
       }
+      const aplicarExplosao = (f: number) => {
+        for (const { grupo: u, peca } of malhas) {
+          const d = afastamento(modelo, peca, f);
+          u.position.set(peca.centro[0] + d[0], peca.centro[1] + d[1], peca.centro[2] + d[2]);
+        }
+      };
+      aplicarExplosao(fator.current);
       const cena = new THREE.Scene();
       cena.add(grupo);
       cena.add(new THREE.AmbientLight(0xffffff, 1.6));
@@ -140,8 +196,10 @@ export default function Cena3d({ item, ambiente, reinicio, onFalha }: Props) {
         const enquadrar = () => {
           const { w, h } = tam();
           const t = Math.tan((cam.fov * GRAU) / 2);
-          const dist = (Math.max(modelo.alturaCm / 2 / t, modelo.larguraCm / 2 / (t * (w / h))) + modelo.profundidadeCm) * 1.3;
-          cam.position.set(dist * 0.3, dist * 0.18, dist * 0.93).setLength(dist);
+          const alto = modelo.vista === "superior" ? Math.max(modelo.alturaCm, modelo.profundidadeCm) : modelo.alturaCm;
+          const dist = (Math.max(alto / 2 / t, modelo.larguraCm / 2 / (t * (w / h))) + modelo.profundidadeCm) * 1.3;
+          if (modelo.vista === "superior") cam.position.set(dist * 0.2, dist * 0.7, dist * 0.68).setLength(dist);
+          else cam.position.set(dist * 0.3, dist * 0.18, dist * 0.93).setLength(dist);
           controles.minDistance = dist * 0.35;
           controles.maxDistance = dist * 2;
           controles.target.set(0, 0, 0);
@@ -157,6 +215,10 @@ export default function Cena3d({ item, ambiente, reinicio, onFalha }: Props) {
         };
         controle.current = {
           atualizar: () => {},
+          explodir: (f) => {
+            aplicarExplosao(f);
+            desenhar();
+          },
           reiniciar: () => {
             controles.reset();
             desenhar();
@@ -167,7 +229,14 @@ export default function Cena3d({ item, ambiente, reinicio, onFalha }: Props) {
         desenhar();
       }
       if (emAmbiente) {
-        controle.current = { atualizar: ajustar, reiniciar: () => {} };
+        controle.current = {
+          atualizar: ajustar,
+          reiniciar: () => {},
+          explodir: (f) => {
+            aplicarExplosao(f);
+            desenhar();
+          },
+        };
         ajustar();
       }
       const obs = new ResizeObserver(() => ajustar());
@@ -189,12 +258,13 @@ export default function Cena3d({ item, ambiente, reinicio, onFalha }: Props) {
       vivo = false;
       limpar();
     };
-  }, [item, emAmbiente]);
+  }, [item, modelo, emAmbiente]);
 
+  const rotuloAcessivel = `Maquete 3D: ${item.rotulo}, modelo ${rotuloDaFamilia(modelo.familia)}, ${modelo.larguraCm} por ${item.alturaCm} centímetros.`;
   if (!ambiente) {
     return (
       <div ref={caixa} className="cena3d" data-cena="peca">
-        <canvas ref={canvas} role="img" aria-label={`Modelo 3D: ${item.rotulo}`} />
+        <canvas ref={canvas} role="img" aria-label={rotuloAcessivel} />
       </div>
     );
   }
@@ -225,7 +295,7 @@ export default function Cena3d({ item, ambiente, reinicio, onFalha }: Props) {
       {/* A foto vem de rota própria e pode ser privada (blob); next/image não se aplica. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={ambiente.fotoUrl} alt="Foto do local" referrerPolicy="no-referrer" draggable={false} />
-      <canvas ref={canvas} role="img" aria-label={`Modelo 3D sobre a foto: ${item.rotulo}`} />
+      <canvas ref={canvas} role="img" aria-label={`${rotuloAcessivel} Sobre a foto do local.`} />
       <div className="cena3d-marcador" data-marcador-peca aria-hidden="true" style={marcador} />
     </div>
   );
