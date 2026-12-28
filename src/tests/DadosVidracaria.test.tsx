@@ -21,6 +21,7 @@ const PREENCHIDO = {
   cep: "30110000",
   telefone: "3133334444",
   email: null,
+  contatoPrivacidade: null,
 };
 
 beforeEach(() => {
@@ -72,6 +73,24 @@ describe("Dados da vidraçaria (HU-30)", () => {
     render(<DadosVidracaria />);
     expect((await screen.findAllByText("Sem conexão. Conecte-se para ver ou alterar os dados da vidraçaria.")).length).toBeGreaterThan(0);
     expect(buscar).not.toHaveBeenCalled();
+  });
+
+  it("tem o campo opcional de contato de privacidade, salva aparado e limita o tamanho (HU-35)", async () => {
+    const u = userEvent.setup();
+    vi.spyOn(api, "buscarVidracaria").mockResolvedValue(ok(PREENCHIDO));
+    const salvar = vi.spyOn(api, "salvarVidracaria").mockResolvedValue(ok(PREENCHIDO, "Dados salvos."));
+    render(<DadosVidracaria />);
+    const campo = await screen.findByLabelText("Contato de privacidade (opcional)");
+    expect(campo).toHaveAttribute("maxLength", "120");
+    expect(campo).toHaveAccessibleDescription(/LGPD/);
+    await u.type(campo, "  privacidade@exemplo.com.br ");
+    await u.click(screen.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(salvar).toHaveBeenCalled());
+    expect(salvar.mock.calls[0][0]).toMatchObject({ contatoPrivacidade: "  privacidade@exemplo.com.br " });
+    expect(api.validarVidracaria({ ...api.paraFormulario(PREENCHIDO), contatoPrivacidade: "x".repeat(121) })).toMatchObject({
+      contatoPrivacidade: "Texto acima do tamanho permitido.",
+    });
+    expect(api.validarVidracaria({ ...api.paraFormulario(PREENCHIDO), contatoPrivacidade: "" }).contatoPrivacidade).toBeUndefined();
   });
 
   it("o item aparece no menu Mais", () => {
