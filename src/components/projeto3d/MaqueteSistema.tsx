@@ -1,7 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
-import { FAMILIAS, resolverFamilia, rotuloDaFamilia, type FamiliaMaquete } from "@/lib/projeto3d/maquete";
+import { ESTILOS, estiloDoItem, FAMILIAS, resolverFamilia, rotuloDaFamilia, type EstiloMaquete, type FamiliaMaquete } from "@/lib/projeto3d/maquete";
 import { MSG_3D, type ItemProjeto3d } from "@/lib/projeto3d/tipos";
 import { listarMateriais } from "@/lib/materiais/api";
 import ListaFerragens from "./ListaFerragens";
@@ -23,6 +23,7 @@ const fmt = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 
 export default function MaqueteSistema({ itens, webgl, onFalha }: { itens: ItemDaMaquete[]; webgl: boolean; onFalha: () => void }) {
   const [indice, setIndice] = useState(0);
   const [como, setComo] = useState<FamiliaMaquete | "">("");
+  const [estilo, setEstilo] = useState<EstiloMaquete | "">("");
   const [explodir, setExplodir] = useState(false);
   const [reinicio, setReinicio] = useState(0);
   const [materiais, setMateriais] = useState<{ nome: string; categoria: string }[] | null>(null);
@@ -39,9 +40,12 @@ export default function MaqueteSistema({ itens, webgl, onFalha }: { itens: ItemD
 
   const atual = itens[Math.min(indice, itens.length - 1)];
   const familiaDoItem = useMemo(() => (atual ? resolverFamilia(atual.item) : "vidro-liso"), [atual]);
+  const estiloDoItemAtual = atual ? estiloDoItem(atual.item) : "blindex";
   if (!atual) return null;
   const { item } = atual;
   const escolhida: FamiliaMaquete | null = como || null;
+  const estiloEscolhido: EstiloMaquete | null = estilo || null;
+  const rotuloEstilo = (e: EstiloMaquete) => ESTILOS.find((x) => x.valor === e)?.rotulo ?? e;
 
   return (
     <div className="p3d-bloco" data-maquete-sistema>
@@ -50,7 +54,7 @@ export default function MaqueteSistema({ itens, webgl, onFalha }: { itens: ItemD
         {itens.length > 1 && (
           <div>
             <label htmlFor="maq-item">Item da maquete</label>
-            <select id="maq-item" className="f" value={indice} onChange={(e) => { setIndice(Number(e.target.value)); setComo(""); }}>
+            <select id="maq-item" className="f" value={indice} onChange={(e) => { setIndice(Number(e.target.value)); setComo(""); setEstilo(""); }}>
               {itens.map((i, n) => (
                 <option key={i.id} value={n}>
                   Item {n + 1} de {itens.length}: {i.item.rotulo}
@@ -70,6 +74,17 @@ export default function MaqueteSistema({ itens, webgl, onFalha }: { itens: ItemD
             ))}
           </select>
         </div>
+        <div>
+          <label htmlFor="maq-estilo">Estilo</label>
+          <select id="maq-estilo" className="f" data-estilo value={estilo} onChange={(e) => setEstilo(e.target.value as EstiloMaquete | "")}>
+            <option value="">{`Do item: ${rotuloEstilo(estiloDoItemAtual)}`}</option>
+            {ESTILOS.map((e) => (
+              <option key={e.valor} value={e.valor}>
+                {e.rotulo}
+              </option>
+            ))}
+          </select>
+        </div>
         {webgl && (
           <>
             <button type="button" className="p3d-btn" onClick={() => setReinicio((n) => n + 1)}>
@@ -82,7 +97,7 @@ export default function MaqueteSistema({ itens, webgl, onFalha }: { itens: ItemD
         )}
       </div>
       {webgl ? (
-        <Cena3d item={item} como={escolhida} explodir={explodir} reinicio={reinicio} onFalha={onFalha} />
+        <Cena3d item={item} como={escolhida} estilo={estiloEscolhido} explodir={explodir} reinicio={reinicio} onFalha={onFalha} />
       ) : (
         <p className="aviso" role="status" data-sem-webgl>
           {MSG_3D.semWebgl}
@@ -90,9 +105,9 @@ export default function MaqueteSistema({ itens, webgl, onFalha }: { itens: ItemD
       )}
       <p className="p3d-nota">
         {item.rotulo}: {fmt(item.larguraCm)} por {fmt(item.alturaCm)} cm, vidro {item.vidro}
-        {item.corPerfil ? `, perfil ${item.corPerfil}` : ""}. {escolhida ? "Visualização em outro modelo, sem gravar." : MSG_3D.ilustracao}
+        {item.corPerfil ? `, perfil ${item.corPerfil}` : ""}. {escolhida || estiloEscolhido ? "Visualização em outro modelo ou estilo, sem gravar." : MSG_3D.ilustracao}
       </p>
-      <ListaFerragens item={item} como={escolhida} cortes={atual.cortes} materiais={materiais} />
+      <ListaFerragens item={item} como={escolhida} estilo={estiloEscolhido} cortes={atual.cortes} materiais={materiais} />
     </div>
   );
 }

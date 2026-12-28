@@ -1,4 +1,5 @@
 import { caixa, cilindro, painel, type Contexto, type Peca, type Resultado } from "./base";
+import { perfilUHorizontal } from "./blindex";
 
 /** Lote outros: divisória, vitrine, fachada e pele de vidro. */
 export function divisoria(c: Contexto): Resultado {
@@ -26,7 +27,7 @@ export function vitrine(c: Contexto): Resultado {
   const hv = c.a - base - e;
   const cyv = -c.a / 2 + base + hv / 2;
   const iw = c.l - 2 * e;
-  const pecas: Peca[] = [caixa("marco", "marco", 0, -c.a / 2 + base / 2, 0, c.l, base, D)];
+  const pecas: Peca[] = [perfilUHorizontal(0, -c.a / 2 + base / 2, 0, c.l, base, D)];
   pecas.push(caixa("vidro", "vidro", 0, c.a / 2 - e / 2, 0, c.l, e, D, 0));
   for (const s of [-1, 1]) pecas.push(caixa("vidro", "vidro", s * (c.l / 2 - e / 2), cyv, 0, e, hv, D, 1));
   pecas.push(caixa("vidro", "vidro", 0, cyv, -D / 2 + e / 2, iw, hv, e, 2));
@@ -40,7 +41,7 @@ export function vitrine(c: Contexto): Resultado {
   return { pecas, profundidadeCm: D };
 }
 
-export function fachada(c: Contexto): Resultado {
+function fachadaAlum(c: Contexto): Resultado {
   const cols = Math.max(2, Math.min(8, Math.round(c.l / 90)));
   const lin = Math.max(1, Math.min(6, Math.round(c.a / 120)));
   const pm = Math.max(2, Math.min(4, Math.min(c.l, c.a) * 0.03));
@@ -63,3 +64,27 @@ export function fachada(c: Contexto): Resultado {
   }
   return { pecas, profundidadeCm: prof + 1 };
 }
+
+/** Pele de vidro Blindex: painéis com junta de silicone presos por aranhas de inox nos cantos, sem montantes nem travessas. */
+function fachadaBlindex(c: Contexto): Resultado {
+  const cols = Math.max(2, Math.min(7, Math.round(c.l / 100)));
+  const lin = Math.max(1, Math.min(5, Math.round(c.a / 140)));
+  const g = 1;
+  const cw = (c.l - (cols - 1) * g) / cols;
+  const ch = (c.a - (lin - 1) * g) / lin;
+  const pecas: Peca[] = [];
+  let folha = 0;
+  for (let k = 0; k < lin; k++) for (let j = 0; j < cols; j++) pecas.push(painel(-c.l / 2 + j * (cw + g) + cw / 2, -c.a / 2 + k * (ch + g) + ch / 2, 0, cw, ch, c.esp, folha++));
+  const ex = (j: number) => (j === 0 ? -c.l / 2 + 3 : j === cols ? c.l / 2 - 3 : -c.l / 2 + j * (cw + g) - g / 2);
+  const ey = (k: number) => (k === 0 ? -c.a / 2 + 3 : k === lin ? c.a / 2 - 3 : -c.a / 2 + k * (ch + g) - g / 2);
+  const f = c.k;
+  for (let k = 0; k <= lin; k++) {
+    for (let j = 0; j <= cols; j++) {
+      pecas.push(cilindro("ferragem", "aranha", "z", ex(j), ey(k), 0, 6 * f, c.esp + 2.4));
+      pecas.push(cilindro("ferragem", undefined, "z", ex(j), ey(k), -c.esp / 2 - 4, 2 * f, 8));
+    }
+  }
+  return { pecas, profundidadeCm: c.esp + 11 };
+}
+
+export const fachada = (c: Contexto) => (c.alum ? fachadaAlum(c) : fachadaBlindex(c));

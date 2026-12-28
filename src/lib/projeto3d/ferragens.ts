@@ -22,11 +22,25 @@ export type ItemLista = {
 const CATALOGO: Record<string, { nome: string; grupo: GrupoLista; busca: RegExp | null }> = {
   marco: { nome: "Perfil do marco", grupo: "Perfis", busca: /marco/ },
   trilho: { nome: "Trilho", grupo: "Perfis", busca: /trilho/ },
+  "trilho-sup": { nome: "Trilho superior de alumínio", grupo: "Perfis", busca: /trilho/ },
+  "trilho-inf": { nome: "Trilho inferior de alumínio", grupo: "Perfis", busca: /trilho/ },
   "perfil-folha": { nome: "Perfil da folha", grupo: "Perfis", busca: /folha|perfil/ },
-  "perfil-u": { nome: "Perfil U (trilho ou piso)", grupo: "Perfis", busca: /perfil u|\bu\b|trilho/ },
+  "perfil-u": { nome: "Perfil U de fixação do vidro", grupo: "Perfis", busca: /perfil u|\bu\b|trilho/ },
   montante: { nome: "Montante", grupo: "Perfis", busca: /montante/ },
   travessa: { nome: "Travessa", grupo: "Perfis", busca: /travessa/ },
   roldana: { nome: "Roldana", grupo: "Ferragens", busca: /roldana/ },
+  cantoneira: { nome: "Cantoneira de fixação da roldana", grupo: "Ferragens", busca: /cantoneira|roldana/ },
+  cavalete: { nome: "Ferragem de suspensão do vidro (cavalete)", grupo: "Ferragens", busca: /cavalete|suspens|morsa/ },
+  "guia-piso": { nome: "Guia de piso", grupo: "Ferragens", busca: /guia/ },
+  concha: { nome: "Puxador concha", grupo: "Ferragens", busca: /concha|puxador/ },
+  toalheiro: { nome: "Toalheiro (puxador do box)", grupo: "Ferragens", busca: /toalheiro|puxador/ },
+  "dobradica-canto": { nome: "Dobradiça de canto", grupo: "Ferragens", busca: /dobradi[cç]a/ },
+  "dobradica-box": { nome: "Dobradiça de box", grupo: "Ferragens", busca: /dobradi[cç]a/ },
+  "dobradica-vidro": { nome: "Dobradiça vidro com vidro", grupo: "Ferragens", busca: /dobradi[cç]a/ },
+  "pivo-sup": { nome: "Pivô superior", grupo: "Ferragens", busca: /piv[oô]/ },
+  "pivo-piso": { nome: "Pivô inferior de piso", grupo: "Ferragens", busca: /piv[oô]/ },
+  aranha: { nome: "Aranha (spider) de inox", grupo: "Ferragens", busca: /aranha|spider/ },
+  borracha: { nome: "Borracha de vedação", grupo: "Vedação", busca: /borracha/ },
   guia: { nome: "Guia", grupo: "Ferragens", busca: /guia/ },
   fecho: { nome: "Fecho", grupo: "Ferragens", busca: /fecho/ },
   puxador: { nome: "Puxador", grupo: "Ferragens", busca: /puxador/ },
@@ -76,7 +90,7 @@ function extras(m: Modelo): Extra[] {
         { chave: "bucha-botao", nome: "Bucha e parafuso dos botões", grupo: "Instalação", qtd: m.pecas.filter((p) => p.tipo === "botao").length, busca: /parafuso|bucha/ },
       ];
     case "box-canto":
-      return [{ chave: "cantoneira", nome: "Cantoneira de parede", grupo: "Ferragens", qtd: 2, busca: /cantoneira/ }, parafuso, silicone];
+      return [{ chave: "cantoneira-parede", nome: "Cantoneira de parede", grupo: "Ferragens", qtd: 2, busca: /cantoneira/ }, parafuso, silicone];
     default:
       return [parafuso, silicone];
   }
