@@ -552,3 +552,30 @@ html {
     flex: 1 1 100%;
   }
 }
+
+/* Aviso de privacidade (HU-35): texto corrido e legível, com largura de leitura confortável. */
+.s-priv {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 32px 20px 64px;
+}
+.s-priv h1 {
+  font-size: 2rem;
+  color: var(--brand);
+  margin-bottom: 16px;
+}
+.s-priv h2 {
+  font-size: 1.25rem;
+  color: var(--brand);
+  margin: 32px 0 8px;
+}
+.s-priv ul {
+  padding-left: 1.25rem;
+}
+.s-priv li {
+  margin-bottom: 6px;
+}
+.s-priv a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
