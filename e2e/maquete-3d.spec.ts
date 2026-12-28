@@ -1,19 +1,20 @@
 import { copyFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { CASOS } from "../src/tests/projeto3d/casos";
+import { CASOS, CASOS_ALUMINIO } from "../src/tests/projeto3d/casos";
 import { conferirSemRolagemHorizontal } from "./apoio";
 import { simularPublico, TOKEN } from "./apoio-projeto3d";
 
 /**
- * HU-33: uma captura de conferência por família. As capturas ficam em `test-results`; com MAQUETE_PNG_DIR definida,
- * também são copiadas para essa pasta como "Maquete 3D - <modelo>.png" (imagens de exemplo).
+ * HU-33 e HU-34: uma captura de conferência por família, em vidro temperado Blindex (padrão) e em esquadria de alumínio.
+ * As capturas ficam em `test-results`; com MAQUETE_PNG_DIR definida, as de Blindex também são copiadas para essa pasta
+ * como "Blindex - <modelo>.png" (imagens de exemplo).
  */
 function guardar(origem: string, nome: string) {
   const pasta = process.env.MAQUETE_PNG_DIR;
   if (!pasta) return;
   mkdirSync(pasta, { recursive: true });
-  copyFileSync(origem, join(pasta, `Maquete 3D - ${nome}.png`));
+  copyFileSync(origem, join(pasta, `Blindex - ${nome}.png`));
 }
 
 async function abrir(page: import("@playwright/test").Page, item: unknown) {
@@ -26,7 +27,7 @@ async function abrir(page: import("@playwright/test").Page, item: unknown) {
 }
 
 for (const c of CASOS) {
-  test(`maquete pronta: ${c.titulo}`, async ({ page }, info) => {
+  test(`maquete Blindex: ${c.titulo}`, async ({ page }, info) => {
     await page.setViewportSize({ width: 820, height: 900 });
     await abrir(page, c.item);
     const arquivo = info.outputPath(`${c.titulo}.png`);
@@ -38,6 +39,18 @@ for (const c of CASOS) {
     const lista = page.locator("[data-lista-ferragens]");
     await expect(lista.getByRole("table")).toBeVisible();
     expect(await lista.innerText()).not.toMatch(/R\$|preço|custo/i);
+  });
+}
+
+for (const c of CASOS_ALUMINIO) {
+  test(`esquadria de alumínio: ${c.titulo}`, async ({ page }, info) => {
+    await page.setViewportSize({ width: 820, height: 900 });
+    await abrir(page, c.item);
+    const arquivo = info.outputPath(`${c.titulo}.png`);
+    await page.locator('[data-cena="peca"]').screenshot({ path: arquivo });
+    await info.attach(c.titulo, { path: arquivo, contentType: "image/png" });
+    const lista = page.locator("[data-lista-ferragens]");
+    expect(await lista.innerText()).toMatch(/marco/i);
   });
 }
 

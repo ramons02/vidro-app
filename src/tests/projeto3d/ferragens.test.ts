@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { acharMaterial, listaDaMaquete } from "@/lib/projeto3d/ferragens";
 import { montarModelo } from "@/lib/projeto3d/maquete";
-import { CASOS } from "./casos";
+import { CASOS, CASOS_ALUMINIO } from "./casos";
 
 const lista = (i: number, quantidade = 1, cortes?: Parameters<typeof listaDaMaquete>[2]) => {
   const item = { ...CASOS[i].item, quantidade };
@@ -15,8 +15,11 @@ describe("listaDaMaquete (FR-005)", () => {
     const q = (chave: string) => itens.find((x) => x.chave === chave)!;
     expect(q("roldana")).toMatchObject({ porPeca: 4, noItem: 12, grupo: "Ferragens", visivel: true });
     expect(q("fecho")).toMatchObject({ porPeca: 1, noItem: 3 });
-    expect(q("puxador").porPeca).toBe(2);
-    expect(q("marco").grupo).toBe("Perfis");
+    expect(q("concha").porPeca).toBe(2);
+    expect(q("cantoneira")).toMatchObject({ porPeca: 4, noItem: 12 });
+    expect(q("trilho-sup")).toMatchObject({ porPeca: 1, noItem: 3, grupo: "Perfis" });
+    expect(q("trilho-inf").grupo).toBe("Perfis");
+    expect(itens.some((x) => x.chave === "marco" || x.chave === "perfil-folha")).toBe(false);
     expect(q("vidro").nome).toContain("Temperado incolor 8mm");
     expect(itens.some((x) => x.chave === "parafuso" && !x.visivel)).toBe(true);
   });
@@ -48,6 +51,22 @@ describe("listaDaMaquete (FR-005)", () => {
     expect(lista(23).itens.some((x) => x.chave === "pe-apoio")).toBe(true);
   });
 
+  it("o estilo de alumínio mantém a lista da HU-33: marco e perfil da folha", () => {
+    const item = CASOS_ALUMINIO[0].item;
+    const itens = listaDaMaquete(montarModelo(item), item);
+    expect(itens.map((x) => x.chave)).toEqual(expect.arrayContaining(["marco", "perfil-folha", "trilho", "roldana"]));
+  });
+
+  it("porta pivotante, porta de abrir e box têm as ferragens Blindex do modelo", () => {
+    const chaves = (i: number) => lista(i).itens.map((x) => x.chave);
+    expect(chaves(11)).toEqual(expect.arrayContaining(["pivo-sup", "pivo-piso", "fechadura", "puxador"]));
+    expect(chaves(9)).toEqual(expect.arrayContaining(["dobradica-canto", "fechadura", "puxador"]));
+    expect(chaves(10)).toEqual(expect.arrayContaining(["trilho-sup", "cavalete", "guia-piso", "roldana", "fechadura"]));
+    expect(chaves(13)).toEqual(expect.arrayContaining(["perfil-u", "toalheiro", "roldana", "borracha"]));
+    expect(chaves(15)).toEqual(expect.arrayContaining(["dobradica-box", "puxador", "borracha"]));
+    expect(chaves(20)).toEqual(expect.arrayContaining(["aranha"]));
+  });
+
   it("com os cortes do orçamento, os perfis vêm deles", () => {
     const { itens } = lista(0, 2, [{ peca: "Marco horizontal", perfil: "Linha 25", quantidade: 4, medidaCm: "150.0" }]);
     const perfis = itens.filter((x) => x.grupo === "Perfis");
@@ -61,14 +80,14 @@ describe("acharMaterial (FR-007)", () => {
     { nome: "Roldana dupla de nylon", categoria: "FERRAGEM" },
     { nome: "Fecho caracol", categoria: "ACESSORIO" },
     { nome: "Vidro roldana", categoria: "VIDRO" },
-    { nome: "Perfil de marco 25", categoria: "PERFIL" },
+    { nome: "Trilho de alumínio 25", categoria: "PERFIL" },
   ];
   const { itens } = lista(0);
   it("acha o material de ferragem parecido e ignora a categoria errada", () => {
     expect(acharMaterial(itens.find((x) => x.chave === "roldana")!, materiais)?.nome).toBe("Roldana dupla de nylon");
     expect(acharMaterial(itens.find((x) => x.chave === "fecho")!, materiais)?.nome).toBe("Fecho caracol");
-    expect(acharMaterial(itens.find((x) => x.chave === "marco")!, materiais)?.nome).toBe("Perfil de marco 25");
-    expect(acharMaterial(itens.find((x) => x.chave === "puxador")!, materiais)).toBeNull();
+    expect(acharMaterial(itens.find((x) => x.chave === "trilho-sup")!, materiais)?.nome).toBe("Trilho de alumínio 25");
+    expect(acharMaterial(itens.find((x) => x.chave === "concha")!, materiais)).toBeNull();
     expect(acharMaterial(itens.find((x) => x.chave === "vidro")!, materiais)).toBeNull();
   });
 });
