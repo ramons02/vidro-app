@@ -1,8 +1,10 @@
 import { caixa, cilindro, girarGrupo, marco, painel, quadro, type Contexto, type Peca, type Resultado } from "./base";
+import { bracadeira, puxadorTubular } from "./blindex";
+import { correrBlindex } from "./blindex-correr";
 import { deslizante } from "./deslizante";
 
-/** Lote portas: de abrir, de correr, pivotante e camarão. */
-export function portaAbrir(c: Contexto): Resultado {
+/** Lote portas, estilo alumínio (HU-33): com marco e folhas com moldura. */
+function portaAbrirAlum(c: Contexto): Resultado {
   const pecas: Peca[] = [];
   const folhas = Math.min(2, Math.max(1, c.n));
   const W = c.alum ? c.l - 2 * c.p : c.l;
@@ -28,12 +30,12 @@ export function portaAbrir(c: Contexto): Resultado {
   return { pecas, profundidadeCm: c.prof };
 }
 
-export function portaCorrer(c: Contexto): Resultado {
+function portaCorrerAlum(c: Contexto): Resultado {
   const n = Math.max(2, c.n);
   return deslizante(c, { marco: c.alum, perfil: c.alum, roldanas: c.alum ? "baixo" : "cima", fecho: true, puxador: c.alum ? "barra" : "concha", fixas: [] }, n);
 }
 
-export function portaPivotante(c: Contexto): Resultado {
+function portaPivotanteAlum(c: Contexto): Resultado {
   const pecas: Peca[] = [];
   const W = c.alum ? c.l - 2 * c.p : c.l;
   const H = c.alum ? c.a - c.p : c.a;
@@ -51,7 +53,7 @@ export function portaPivotante(c: Contexto): Resultado {
 }
 
 /** Folhas dobráveis em zigue-zague, penduradas num trilho superior. */
-export function portaCamarao(c: Contexto): Resultado {
+function portaCamaraoAlum(c: Contexto): Resultado {
   const n = Math.max(2, c.n);
   const ang = 0.6;
   const S = c.l / n;
@@ -76,3 +78,62 @@ export function portaCamarao(c: Contexto): Resultado {
   pecas.push(caixa("ferragem", "trinco", c.l / 2 - 2, cy, zj(n) + 1, 1.5, 6, 1));
   return { pecas, profundidadeCm: dz + sp };
 }
+
+/* ---------- Estilo Blindex (HU-34): porta de vidro temperado, sem marco ---------- */
+
+/** Porta de abrir: placa de vidro lapidada, dobradiças de canto no topo e na base, dobradiça central, fechadura e puxador tubular. */
+function portaAbrirBlindex(c: Contexto): Resultado {
+  const k = c.k;
+  const folhas = Math.min(2, Math.max(1, c.n));
+  const folga = folhas === 2 ? 0.4 : 0;
+  const w = (c.l - folga) / folhas;
+  const H = c.a;
+  const pecas: Peca[] = [];
+  for (let i = 0; i < folhas; i++) {
+    const cx = -c.l / 2 + i * (w + folga) + w / 2;
+    pecas.push(painel(cx, 0, 0, w, H, c.esp, i));
+    const dobra = folhas === 2 ? (i === 0 ? -1 : 1) : -1;
+    const xh = cx + dobra * (w / 2 - 4 * k);
+    for (const s of [-1, 1]) pecas.push(bracadeira("dobradica-canto", xh, s * (H / 2 - 3.5 * k), 0, 8 * k, 7 * k, c.esp));
+    pecas.push(bracadeira("dobradica", cx + dobra * (w / 2 - 1.5 * k), 0, 0, 3 * k, 8 * k, c.esp));
+    const xl = cx - dobra * (w / 2 - 4 * k);
+    pecas.push(bracadeira("fechadura", xl, -H / 2 + 4 * k, 0, 8 * k, 8 * k, c.esp));
+    pecas.push(...puxadorTubular(cx - dobra * (w / 2 - 9 * k), 0, 0, c.esp, Math.min(70, H * 0.33), k));
+  }
+  return { pecas, profundidadeCm: Math.max(c.esp + 8, 10) };
+}
+
+/** Porta de correr: folhas penduradas por cavaletes no trilho superior, guia no piso, puxador tubular e fechadura. */
+function portaCorrerBlindex(c: Contexto): Resultado {
+  const n = Math.max(2, c.n);
+  return correrBlindex(c, { topo: "caixa", base: "guia", roldanas: "suspensa", puxador: "tubular", fechadura: true, fixas: [] }, n);
+}
+
+/** Porta pivotante: pivô superior e pivô de piso na borda da folha, fechadura de canto e puxador tubular. */
+function portaPivotanteBlindex(c: Contexto): Resultado {
+  const k = c.k;
+  const H = c.a - 2.4;
+  const xp = -c.l / 2 + 5 * k;
+  const pecas: Peca[] = [painel(0, 0, 0, c.l, H, c.esp, 0)];
+  pecas.push(bracadeira("pivo-sup", xp, H / 2 - 3 * k, 0, 10 * k, 6 * k, c.esp));
+  pecas.push(cilindro("ferragem", "pivo-sup", "y", xp, c.a / 2 - 0.6, 0, 1.6 * k, 1.2));
+  pecas.push(bracadeira("pivo-piso", xp, -H / 2 + 3 * k, 0, 10 * k, 6 * k, c.esp));
+  pecas.push(caixa("ferragem", "pivo-piso", xp, -c.a / 2 + 0.6, 0, 10 * k, 1.2, c.esp + 4 * k));
+  pecas.push(bracadeira("fechadura", c.l / 2 - 5 * k, -H / 2 + 4 * k, 0, 10 * k, 8 * k, c.esp));
+  pecas.push(...puxadorTubular(c.l / 2 - 9 * k, 0, 0, c.esp, Math.min(70, H * 0.33), k));
+  return { pecas, profundidadeCm: Math.max(c.esp + 8, 10) };
+}
+
+/** Porta camarão: folhas de vidro dobráveis em zigue-zague, penduradas no trilho superior, com dobradiças vidro com vidro. */
+function portaCamaraoBlindex(c: Contexto): Resultado {
+  const r = portaCamaraoAlum({ ...c, alum: false });
+  const k = c.k;
+  // Dobradiça vidro com vidro: braçadeira em duas partes, que abraça as duas folhas na junta.
+  const pecas = r.pecas.map((p) => (p.tipo === "dobradica" ? caixa("ferragem", "dobradica-vidro", p.centro[0], p.centro[1], p.centro[2], 2.2 * k, 8 * k, 2.2 * k) : p));
+  return { ...r, pecas };
+}
+
+export const portaAbrir = (c: Contexto) => (c.alum ? portaAbrirAlum(c) : portaAbrirBlindex(c));
+export const portaCorrer = (c: Contexto) => (c.alum ? portaCorrerAlum(c) : portaCorrerBlindex(c));
+export const portaPivotante = (c: Contexto) => (c.alum ? portaPivotanteAlum(c) : portaPivotanteBlindex(c));
+export const portaCamarao = (c: Contexto) => (c.alum ? portaCamaraoAlum(c) : portaCamaraoBlindex(c));

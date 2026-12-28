@@ -47,6 +47,24 @@ export const FAMILIAS: { valor: FamiliaMaquete; rotulo: string; grupo: string }[
   { valor: "tampo", rotulo: "Tampo", grupo: "Vidro liso, espelho e tampo" },
 ];
 
+/** Estilo da maquete: vidro temperado Blindex (alumínio só de fixação) ou esquadria de alumínio cadastrada (HU-34). */
+export type EstiloMaquete = "blindex" | "aluminio";
+
+export const ESTILOS: { valor: EstiloMaquete; rotulo: string }[] = [
+  { valor: "blindex", rotulo: "Vidro temperado (Blindex)" },
+  { valor: "aluminio", rotulo: "Esquadria de alumínio" },
+];
+
+/**
+ * Estilo do item (research D2): só a esquadria de alumínio cadastrada (tipologia de alumínio, HU-12) tem moldura; todo o
+ * resto é vidro temperado Blindex, com o vidro como peça principal. Para mudar o padrão, altere só esta função.
+ */
+export function estiloDoItem(item: Pick<ItemProjeto3d, "tipo"> & { categoria?: string | null }): EstiloMaquete {
+  if (item.categoria === "VIDRO_TEMPERADO" || item.categoria === "VIDRO_COMUM") return "blindex";
+  if (item.categoria === "ALUMINIO" || item.tipo === "ESQUADRIA") return "aluminio";
+  return "blindex";
+}
+
 export const rotuloDaFamilia = (f: FamiliaMaquete) => FAMILIAS.find((x) => x.valor === f)?.rotulo ?? f;
 
 /** Texto sem acento e em minúsculas, para procurar palavras-chave no nome. */
