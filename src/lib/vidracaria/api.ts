@@ -6,7 +6,7 @@ import { UFS } from "@/lib/clientes/api";
 
 export type { Resultado };
 
-/** Cadastro único da vidraçaria (HU-30, FR-005). Todos obrigatórios, menos o e-mail. */
+/** Cadastro único da vidraçaria (HU-30, FR-005). Todos obrigatórios, menos o e-mail e o contato de privacidade. */
 export type DadosVidracaria = {
   nome: string;
   cnpj: string;
@@ -18,6 +18,8 @@ export type DadosVidracaria = {
   cep: string;
   telefone: string;
   email: string;
+  /** Canal do titular no aviso de privacidade dos PDFs (HU-35); opcional. */
+  contatoPrivacidade: string;
 };
 
 export type CampoVidracaria = keyof DadosVidracaria;
@@ -33,6 +35,7 @@ export const VAZIO: DadosVidracaria = {
   cep: "",
   telefone: "",
   email: "",
+  contatoPrivacidade: "",
 };
 
 export const MSG_VIDRACARIA = {
@@ -70,6 +73,7 @@ export function salvarVidracaria(f: DadosVidracaria) {
     cep: f.cep.replace(/\D/g, ""),
     telefone: somenteDigitos(f.telefone),
     email: f.email.trim() === "" ? null : f.email.trim(),
+    contatoPrivacidade: f.contatoPrivacidade.trim() === "" ? null : f.contatoPrivacidade.trim(),
   };
   return executarRecurso<Corpo>("/api/vidracaria", "", { method: "PUT", body: JSON.stringify(corpo) }, textos);
 }
@@ -89,10 +93,11 @@ export function paraFormulario(d: Corpo | null): DadosVidracaria {
     cep: t("cep"),
     telefone: t("telefone"),
     email: t("email"),
+    contatoPrivacidade: t("contatoPrivacidade"),
   };
 }
 
-const LIMITES: Partial<Record<CampoVidracaria, number>> = { nome: 120, logradouro: 200, numero: 10, bairro: 80, cidade: 80, email: 254 };
+const LIMITES: Partial<Record<CampoVidracaria, number>> = { nome: 120, logradouro: 200, numero: 10, bairro: 80, cidade: 80, email: 254, contatoPrivacidade: 120 };
 
 /** Valida no aparelho com as mesmas mensagens da API (que valida de novo). CNPJ de vidraçaria exige 14 caracteres. */
 export function validarVidracaria(f: DadosVidracaria): Partial<Record<CampoVidracaria, string>> {
@@ -106,5 +111,6 @@ export function validarVidracaria(f: DadosVidracaria): Partial<Record<CampoVidra
   if (!/^\d{8}$/.test(f.cep.replace(/\D/g, ""))) e.cep = MSG_VIDRACARIA.cep;
   if (f.telefone.trim() === "" || !telefoneValido(f.telefone)) e.telefone = MSG_VIDRACARIA.telefone;
   if (f.email.trim() !== "" && (!emailValido(f.email) || f.email.trim().length > 254)) e.email = MSG_VIDRACARIA.email;
+  if (f.contatoPrivacidade.trim().length > 120) e.contatoPrivacidade = MSG_VIDRACARIA.longo;
   return e;
 }

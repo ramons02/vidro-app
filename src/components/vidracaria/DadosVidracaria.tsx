@@ -21,7 +21,7 @@ import {
 type Erros = Partial<Record<CampoVidracaria, string>>;
 
 /**
- * Mais, Dados da vidraçaria (HU-30): cadastro único com nome, CNPJ, endereço, telefone e e-mail, que servem de
+ * Mais, Dados da vidraçaria (HU-30): cadastro único com nome, CNPJ, endereço, telefone, e-mail e contato de privacidade, que servem de
  * cabeçalho dos documentos. Exige conexão; nada é guardado no aparelho.
  */
 export default function DadosVidracaria() {
@@ -107,7 +107,11 @@ export default function DadosVidracaria() {
         autoComplete="off"
         value={f[nome]}
         aria-invalid={erros[nome] ? true : undefined}
-        aria-describedby={erros[nome] ? `${id}-${nome}-erro` : undefined}
+        aria-describedby={
+          [erros[nome] ? `${id}-${nome}-erro` : "", nome === "contatoPrivacidade" ? `${id}-contatoPrivacidade-dica` : ""]
+            .filter(Boolean)
+            .join(" ") || undefined
+        }
         onChange={(ev) =>
           mudar(
             nome,
@@ -183,6 +187,11 @@ export default function DadosVidracaria() {
           </div>
           {campo("telefone", "Telefone", { inputMode: "tel", placeholder: "(31) 98822-1010" }, 15)}
           {campo("email", "E-mail (opcional)", { type: "email", inputMode: "email" }, 254)}
+          {campo("contatoPrivacidade", "Contato de privacidade (opcional)", {}, 120)}
+          <p className="sub" id={`${id}-contatoPrivacidade-dica`}>
+            E-mail ou telefone para o cliente exercer os direitos da LGPD. Sai no aviso dos PDFs; se ficar vazio, usa o
+            telefone e o e-mail acima.
+          </p>
           {geral && (
             <div className="erro" role="alert">
               {geral}
