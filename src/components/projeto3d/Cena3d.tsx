@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef } from "react";
 import { estiloMarcador, moverPara, projetarAmbiente } from "@/lib/projeto3d/ambiente";
-import { afastamento, COR_FERRAGEM, COR_VEDACAO, corDoPerfil, corDoVidro, montarModelo, rotuloDaFamilia, type FamiliaMaquete, type Peca } from "@/lib/projeto3d/maquete";
+import { afastamento, COR_FERRAGEM, COR_VEDACAO, corDoPerfil, corDoVidro, montarModelo, rotuloDaFamilia, type EstiloMaquete, type FamiliaMaquete, type Peca } from "@/lib/projeto3d/maquete";
 import type { ItemProjeto3d, Posicao } from "@/lib/projeto3d/tipos";
 
 export type AmbienteCena = {
@@ -17,6 +17,8 @@ type Props = {
   item: ItemProjeto3d;
   /** Ver a peça como outro modelo (só na tela do sistema). */
   como?: FamiliaMaquete | null;
+  /** Estilo escolhido na tela do sistema (Blindex ou esquadria de alumínio); sem valor, o do item. */
+  estilo?: EstiloMaquete | null;
   /** Visão explodida: afasta as peças (HU-33, FR-009). */
   explodir?: boolean;
   ambiente?: AmbienteCena | null;
@@ -35,14 +37,14 @@ const GRAU = Math.PI / 180;
  * em órbita (girar e aproximar, com limites). Com ambiente: a foto é o fundo e a peça vai num canvas transparente por cima,
  * em câmera ortográfica, na posição relativa à foto (research D2).
  */
-export default function Cena3d({ item, como, explodir = false, ambiente, reinicio, onFalha }: Props) {
+export default function Cena3d({ item, como, estilo, explodir = false, ambiente, reinicio, onFalha }: Props) {
   const caixa = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const controle = useRef<Controle | null>(null);
   const posicao = useRef<Posicao | null>(ambiente?.posicao ?? null);
   const falha = useRef(onFalha);
   const emAmbiente = !!ambiente;
-  const modelo = useMemo(() => montarModelo(item, como), [item, como]);
+  const modelo = useMemo(() => montarModelo(item, como, estilo), [item, como, estilo]);
   const fator = useRef(explodir ? 1 : 0);
 
   useEffect(() => {
@@ -78,6 +80,8 @@ export default function Cena3d({ item, como, explodir = false, ambiente, reinici
         falha.current?.();
         return;
       }
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setClearColor(emAmbiente ? 0x000000 : 0xd5dde6, emAmbiente ? 0 : 1);
 
@@ -86,17 +90,31 @@ export default function Cena3d({ item, como, explodir = false, ambiente, reinici
       const materiais: { dispose: () => void }[] = [];
       const metal = (cor: string, metalness: number, roughness: number) => new THREE.MeshStandardMaterial({ color: cor, metalness, roughness });
       const v = corDoVidro(item.vidro);
-      const trans = (cor: string, opacidade: number) => new THREE.MeshStandardMaterial({ color: cor, transparent: true, opacity: opacidade, roughness: 0.1, metalness: 0.1, depthWrite: false });
+      const blindex = modelo.estilo === "blindex";
+      // Vidro temperado: translúcido, liso e com reflexo do ambiente; borda com leve tom esverdeado.
+      const trans = (cor: string, opacidade: number) =>
+        new THREE.MeshStandardMaterial({ color: cor, transparent: true, opacity: opacidade, roughness: blindex ? 0.04 : 0.1, metalness: blindex ? 0.0 : 0.1, depthWrite: false, envMapIntensity: blindex ? 1.4 : 1 });
+      const perfil = () => metal(corDoPerfil(item.corPerfil), 0.65, 0.38);
       const porPapel: Record<Peca["papel"], InstanceType<typeof THREE.MeshStandardMaterial>> = {
-        marco: metal(corDoPerfil(item.corPerfil), 0.45, 0.5),
-        trilho: metal(corDoPerfil(item.corPerfil), 0.45, 0.5),
-        perfilFolha: metal(corDoPerfil(item.corPerfil), 0.45, 0.5),
+        marco: perfil(),
+        trilho: perfil(),
+        perfilFolha: perfil(),
         vidro: trans(v.cor, v.opacidade),
-        espelho: metal("#c7d0d6", 0.85, 0.12),
-        ferragem: metal(COR_FERRAGEM, 0.8, 0.35),
-        vedacao: metal(COR_VEDACAO, 0.1, 0.9),
-        borda: trans("#eaf8fb", 0.75),
+        espelho: metal("#c7d0d6", 0.9, 0.08),
+        ferragem: metal(COR_FERRAGEM, 0.9, 0.3),
+        vedacao: metal(COR_VEDACAO, 0.05, 0.85),
+        borda: trans("#cdeee6", 0.75),
       };
+      // Ferragens em inox escovado, cromado e preto fosco (roldana de nylon, trava e fecho).
+      const inox = porPapel.ferragem;
+      const cromado = metal("#d9dde1", 1, 0.16);
+      const pretoFosco = metal("#26272a", 0.2, 0.6);
+      const porTipo = (t: string | undefined) => {
+        if (t === "roldana") return pretoFosco;
+        if (t === "concha" || t === "fecho" || t === "trava" || t === "puxador" || t === "toalheiro" || t === "corrimao") return cromado;
+        return inox;
+      };
+      materiais.push(cromado, pretoFosco);
       materiais.push(...Object.values(porPapel));
       const linha = new THREE.LineBasicMaterial({ color: 0x20262e, transparent: true, opacity: 0.55 });
       const linhaVidro = new THREE.LineBasicMaterial({ color: 0x4f7c8c, transparent: true, opacity: 0.8 });
@@ -122,13 +140,45 @@ export default function Cena3d({ item, como, explodir = false, ambiente, reinici
         }
         return c;
       };
+      // Reflexo diagonal no vidro (só Blindex): duas faixas claras e translúcidas coladas na face da frente.
+      const reflexoMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.27, depthWrite: false, side: THREE.DoubleSide });
+      materiais.push(reflexoMat);
+      const cacheR = new Map<string, import("three").BufferGeometry>();
+      const reflexoDe = (w: number, h: number) => {
+        const chave = `${w.toFixed(2)}x${h.toFixed(2)}`;
+        let g = cacheR.get(chave);
+        if (!g) {
+          const pos: number[] = [];
+          const faixas: [number, number][] = [[-0.3, 0.07], [-0.12, 0.035]];
+          for (const [x0, lw] of faixas) {
+            const inclina = h * 0.35;
+            const xs = (y: number, lado: number) => Math.max(-w / 2, Math.min(w / 2, x0 * w + lado * lw * w + (y / h) * inclina));
+            const a: [number, number] = [xs(-h / 2, 0), -h / 2];
+            const b: [number, number] = [xs(-h / 2, 1), -h / 2];
+            const c: [number, number] = [xs(h / 2, 1), h / 2];
+            const d: [number, number] = [xs(h / 2, 0), h / 2];
+            pos.push(a[0], a[1], 0, b[0], b[1], 0, c[0], c[1], 0, a[0], a[1], 0, c[0], c[1], 0, d[0], d[1], 0);
+          }
+          g = new THREE.BufferGeometry();
+          g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+          geometrias.push(g);
+          cacheR.set(chave, g);
+        }
+        return g;
+      };
       const malhas: { grupo: InstanceType<typeof THREE.Group>; peca: Peca }[] = [];
       for (const p of modelo.pecas) {
         const { g, e } = geometriaDe(p);
         const unidade = new THREE.Group();
-        const m = new THREE.Mesh(g, porPapel[p.papel]);
+        const m = new THREE.Mesh(g, p.papel === "ferragem" ? porTipo(p.tipo) : porPapel[p.papel]);
         if (p.papel === "vidro" || p.papel === "borda") m.renderOrder = 1;
         unidade.add(m);
+        if (blindex && p.papel === "vidro" && p.forma === "caixa" && p.tamanho[2] <= Math.min(p.tamanho[0], p.tamanho[1]) / 4 && Math.min(p.tamanho[0], p.tamanho[1]) >= 25) {
+          const r = new THREE.Mesh(reflexoDe(p.tamanho[0], p.tamanho[1]), reflexoMat);
+          r.position.z = p.tamanho[2] / 2 + 0.03;
+          r.renderOrder = 2;
+          unidade.add(r);
+        }
         if (p.papel !== "borda" && p.papel !== "vedacao") unidade.add(new THREE.LineSegments(e, p.papel === "vidro" ? linhaVidro : linha));
         unidade.rotation.set(0, p.giro ?? 0, p.incl ?? 0);
         unidade.position.set(...p.centro);
@@ -144,11 +194,25 @@ export default function Cena3d({ item, como, explodir = false, ambiente, reinici
       aplicarExplosao(fator.current);
       const cena = new THREE.Scene();
       cena.add(grupo);
-      cena.add(new THREE.AmbientLight(0xffffff, 1.6));
-      const luz = new THREE.DirectionalLight(0xffffff, 2.2);
+      // Mapa de ambiente gerado uma só vez (reflexo do inox e do vidro), liberado ao desmontar a cena (FR-011).
+      const { RoomEnvironment } = await import("three/examples/jsm/environments/RoomEnvironment.js");
+      const gerador = new THREE.PMREMGenerator(renderer);
+      const salaAmbiente = new RoomEnvironment();
+      const alvoAmbiente = gerador.fromScene(salaAmbiente, 0.04);
+      cena.environment = alvoAmbiente.texture;
+      geometrias.push({ dispose: () => alvoAmbiente.dispose() }, { dispose: () => gerador.dispose() }, { dispose: () => salaAmbiente.dispose() });
+      if (!vivo) {
+        geometrias.forEach((g) => g.dispose());
+        materiais.forEach((m) => m.dispose());
+        renderer.dispose();
+        return;
+      }
+      cena.environmentIntensity = 0.8;
+      cena.add(new THREE.AmbientLight(0xffffff, 0.35));
+      const luz = new THREE.DirectionalLight(0xffffff, 1.7);
       luz.position.set(-200, 300, 400);
       cena.add(luz);
-      const luz2 = new THREE.DirectionalLight(0xffffff, 0.8);
+      const luz2 = new THREE.DirectionalLight(0xffffff, 0.6);
       luz2.position.set(250, -100, 200);
       cena.add(luz2);
 

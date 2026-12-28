@@ -1,7 +1,7 @@
 import type { ItemProjeto3d } from "../tipos";
 import type { Contexto, Peca, V3 } from "./base";
 import { boxAbrir, boxCanto, boxFrontal } from "./box";
-import { normalizar, resolverFamilia, type FamiliaMaquete } from "./familia";
+import { estiloDoItem, normalizar, resolverFamilia, type EstiloMaquete, type FamiliaMaquete } from "./familia";
 import { guardaCorpo, sacada } from "./guarda";
 import { janelaAbrir, janelaBasculante, janelaCorrer, janelaFixa, janelaMaximar, janelaPivotante } from "./janelas";
 import { divisoria, fachada, vitrine } from "./outros";
@@ -10,13 +10,14 @@ import { espelho, tampo, vidroLiso } from "./vidros";
 
 export type { Peca, Papel, V3 } from "./base";
 export { meiaExtensao } from "./base";
-export { FAMILIAS, resolverFamilia, rotuloDaFamilia, type FamiliaMaquete } from "./familia";
+export { ESTILOS, estiloDoItem, FAMILIAS, resolverFamilia, rotuloDaFamilia, type EstiloMaquete, type FamiliaMaquete } from "./familia";
 
 /** Máximo de peças por maquete, para o celular de entrada (FR-012). */
 export const MAX_PECAS = 400;
 
 export type Modelo = {
   familia: FamiliaMaquete;
+  estilo: EstiloMaquete;
   larguraCm: number;
   alturaCm: number;
   profundidadeCm: number;
@@ -76,13 +77,14 @@ export function acabamentoDoNome(texto: string): Contexto["acabamento"] {
 
 /**
  * Monta a maquete pronta do modelo (FR-001): perfis, trilhos, folhas, vidro e ferragens como caixas e cilindros
- * proporcionais, sem arquivo 3D. Só o vidro liso é placa. `como` troca a família só na tela (Ver como).
+ * proporcionais, sem arquivo 3D. Só o vidro liso é placa. `como` e `estiloEscolhido` trocam a família e o estilo só na tela (Ver como e Estilo). No estilo Blindex não há marco nem moldura de folha (HU-34).
  */
-export function montarModelo(item: EntradaModelo, como?: FamiliaMaquete | null): Modelo {
+export function montarModelo(item: EntradaModelo, como?: FamiliaMaquete | null, estiloEscolhido?: EstiloMaquete | null): Modelo {
   const familia = como ?? resolverFamilia(item);
+  const estilo = estiloEscolhido ?? estiloDoItem(item);
   const l = Number.isFinite(item.larguraCm) && item.larguraCm > 0 ? item.larguraCm : 1;
   const a = Number.isFinite(item.alturaCm) && item.alturaCm > 0 ? item.alturaCm : 1;
-  const alum = item.tipo === "ESQUADRIA" || item.categoria === "ALUMINIO";
+  const alum = estilo === "aluminio";
   const p = limitar(Math.min(l, a) * 0.05, 0.8, 5);
   const nBruto = item.folhas && item.folhas >= 1 ? Math.floor(item.folhas) : familia === "janela-correr" ? 2 : 1;
   const c: Contexto = {
@@ -91,7 +93,8 @@ export function montarModelo(item: EntradaModelo, como?: FamiliaMaquete | null):
     n: Math.min(nBruto, 12),
     p,
     prof: p * 1.2,
-    esp: espessuraDoVidro(item.vidro, alum ? 0.6 : 1),
+    esp: espessuraDoVidro(item.vidro, alum ? 0.6 : 0.8),
+    k: limitar(Math.min(l, a) / 80, 0.45, 1),
     alum,
     acabamento: acabamentoDoNome(`${item.rotulo} ${item.vidro}`),
     temperado: /tempera/i.test(item.vidro) || item.categoria === "VIDRO_TEMPERADO",
@@ -99,6 +102,7 @@ export function montarModelo(item: EntradaModelo, como?: FamiliaMaquete | null):
   const r = CONSTRUTORES[familia](c);
   return {
     familia,
+    estilo,
     larguraCm: l,
     alturaCm: r.alturaCm ?? a,
     profundidadeCm: r.profundidadeCm,

@@ -32,8 +32,10 @@ export type Contexto = {
   prof: number;
   /** Espessura do vidro em cm. */
   esp: number;
-  /** Peça com moldura de alumínio (esquadria) ou só vidro temperado. */
+  /** Peça com moldura de alumínio (esquadria cadastrada) ou só vidro temperado (Blindex). */
   alum: boolean;
+  /** Fator de escala das ferragens (peças pequenas têm ferragem menor, com mínimo). */
+  k: number;
   /** Acabamento da borda deduzido do nome do material. */
   acabamento: "bisote" | "lapidado" | "polido" | null;
   /** Vidro temperado (botões em vez de calços). */

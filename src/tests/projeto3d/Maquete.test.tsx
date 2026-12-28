@@ -12,8 +12,8 @@ import { projeto, redeFalsa, TOKEN } from "./apoio";
 import { CASOS } from "./casos";
 
 vi.mock("@/components/projeto3d/Cena3d", () => ({
-  default: (p: { item: { rotulo: string }; como?: string | null; explodir?: boolean }) => (
-    <div data-testid="cena-peca" data-item={p.item.rotulo} data-como={p.como ?? ""} data-explodir={String(!!p.explodir)} />
+  default: (p: { item: { rotulo: string }; como?: string | null; estilo?: string | null; explodir?: boolean }) => (
+    <div data-testid="cena-peca" data-item={p.item.rotulo} data-como={p.como ?? ""} data-estilo={p.estilo ?? ""} data-explodir={String(!!p.explodir)} />
   ),
 }));
 
@@ -33,9 +33,11 @@ describe("ListaFerragens (FR-005, FR-006)", () => {
     expect(screen.getByRole("heading", { name: "Ferragens e perfis" })).toBeInTheDocument();
     expect(screen.getByText("Lista sugerida para este modelo. Confirme as ferragens reais antes de comprar.")).toBeInTheDocument();
     const tabela = screen.getByRole("table", { name: /janela de correr, 2 peças no item/i });
-    const linha = within(tabela).getByRole("row", { name: /Roldana/ });
+    const linha = within(tabela).getByRole("row", { name: /^Roldana/ });
     expect(within(linha).getAllByRole("cell").map((c) => c.textContent)).toEqual(["4", "8"]);
     expect(within(tabela).getByRole("rowheader", { name: "Fecho" })).toBeInTheDocument();
+    expect(within(tabela).getByRole("rowheader", { name: "Trilho superior de alumínio" })).toBeInTheDocument();
+    expect(within(tabela).queryByRole("rowheader", { name: "Perfil do marco" })).not.toBeInTheDocument();
     expect(within(tabela).queryByRole("columnheader", { name: "Material cadastrado" })).not.toBeInTheDocument();
   });
 
@@ -47,8 +49,8 @@ describe("ListaFerragens (FR-005, FR-006)", () => {
   it("no sistema mostra o material cadastrado parecido e 'Não cadastrado' para o resto", () => {
     render(<ListaFerragens item={janela} materiais={[{ nome: "Roldana dupla", categoria: "FERRAGEM" }]} />);
     expect(screen.getByRole("columnheader", { name: "Material cadastrado" })).toBeInTheDocument();
-    expect(within(screen.getByRole("row", { name: /Roldana/ })).getByText("Roldana dupla")).toBeInTheDocument();
-    expect(within(screen.getByRole("row", { name: /Fecho/ })).getByText("Não cadastrado")).toBeInTheDocument();
+    expect(within(screen.getByRole("row", { name: /^Roldana/ })).getByText("Roldana dupla")).toBeInTheDocument();
+    expect(within(screen.getByRole("row", { name: /^Fecho/ })).getByText("Não cadastrado")).toBeInTheDocument();
   });
 
   it("com os cortes do orçamento, os perfis vêm deles", () => {
@@ -107,19 +109,36 @@ describe("maquete no sistema (FR-007, FR-010)", () => {
     render(<MaqueteSistema itens={itens} webgl onFalha={() => {}} />);
     const cena = await screen.findByTestId("cena-peca");
     expect(cena).toHaveAttribute("data-como", "");
-    await waitFor(() => expect(within(screen.getByRole("row", { name: /Fecho/ })).getByText("Fecho caracol")).toBeInTheDocument());
-    expect(within(screen.getByRole("row", { name: /Roldana/ })).getByText("Não cadastrado")).toBeInTheDocument();
+    await waitFor(() => expect(within(screen.getByRole("row", { name: /^Fecho/ })).getByText("Fecho caracol")).toBeInTheDocument());
+    expect(within(screen.getByRole("row", { name: /^Roldana/ })).getByText("Não cadastrado")).toBeInTheDocument();
     await userEvent.selectOptions(screen.getByLabelText("Ver como"), "Portas: Porta camarão");
     expect(screen.getByTestId("cena-peca")).toHaveAttribute("data-como", "porta-camarao");
-    expect(screen.getByText(/Visualização em outro modelo, sem gravar/)).toBeInTheDocument();
-    expect(screen.getByRole("rowheader", { name: "Dobradiça" })).toBeInTheDocument();
+    expect(screen.getByText(/Visualização em outro modelo ou estilo, sem gravar/)).toBeInTheDocument();
+    expect(screen.getByRole("rowheader", { name: "Dobradiça vidro com vidro" })).toBeInTheDocument();
+  });
+
+  it("'Estilo' mostra o do item e troca só na tela, com a lista acompanhando", async () => {
+    rede();
+    render(<MaqueteSistema itens={itens} webgl onFalha={() => {}} />);
+    const cena = await screen.findByTestId("cena-peca");
+    expect(cena).toHaveAttribute("data-estilo", "");
+    const seletor = screen.getByLabelText("Estilo");
+    expect(within(seletor).getByRole("option", { name: "Do item: Vidro temperado (Blindex)" })).toBeInTheDocument();
+    expect(screen.getByRole("rowheader", { name: "Trilho superior de alumínio" })).toBeInTheDocument();
+    expect(screen.queryByRole("rowheader", { name: "Perfil do marco" })).not.toBeInTheDocument();
+    await userEvent.selectOptions(seletor, "Esquadria de alumínio");
+    expect(screen.getByTestId("cena-peca")).toHaveAttribute("data-estilo", "aluminio");
+    expect(screen.getByRole("rowheader", { name: "Perfil do marco" })).toBeInTheDocument();
+    expect(screen.getByText(/Visualização em outro modelo ou estilo, sem gravar/)).toBeInTheDocument();
   });
 
   it("escolher outro item volta ao modelo do item", async () => {
     rede();
     render(<MaqueteSistema itens={itens} webgl onFalha={() => {}} />);
     await userEvent.selectOptions(await screen.findByLabelText("Ver como"), "Box: Box frontal");
+    await userEvent.selectOptions(screen.getByLabelText("Estilo"), "Esquadria de alumínio");
     await userEvent.selectOptions(screen.getByLabelText("Item da maquete"), "1");
+    expect(screen.getByTestId("cena-peca")).toHaveAttribute("data-estilo", "");
     expect(screen.getByTestId("cena-peca")).toHaveAttribute("data-como", "");
     expect(screen.getByTestId("cena-peca")).toHaveAttribute("data-item", itens[1].item.rotulo);
   });
