@@ -14,7 +14,7 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 function pendente() {
-  const o = { ...novoRascunho({ clienteId: 12, clienteNome: "Maria", descricao: "Minha versão", percentualInstalacao: "15", validadeDias: "15", item: { materialId: 2, larguraCm: "120,0", alturaCm: "190,0", quantidade: "1" } }), idServidor: 41, versao: 1 };
+  const o = { ...novoRascunho({ clienteId: 12, clienteNome: "Maria", descricao: "Minha versão", percentualInstalacao: "15", validadeDias: "15", item: { materialId: 2, larguraCm: "120,0", alturaCm: "190,0", quantidade: "1", produto: undefined } }), idServidor: 41, versao: 1 };
   gravarRascunho(o);
   return o;
 }

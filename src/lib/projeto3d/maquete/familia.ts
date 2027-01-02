@@ -70,13 +70,20 @@ export const rotuloDaFamilia = (f: FamiliaMaquete) => FAMILIAS.find((x) => x.val
 /** Texto sem acento e em minúsculas, para procurar palavras-chave no nome. */
 export const normalizar = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-type Entrada = Pick<ItemProjeto3d, "tipo" | "rotulo" | "vidro" | "folhas"> & { modelo?: string | null; categoria?: string | null };
+type Entrada = Pick<ItemProjeto3d, "tipo" | "rotulo" | "vidro" | "folhas"> & {
+  modelo?: string | null;
+  categoria?: string | null;
+  modeloPeca?: string | null;
+};
 
 /**
  * Escolhe a família da maquete (research D2): palavra-chave do nome (a mais específica primeiro), depois o modelo da
  * tipologia, depois as folhas. No item de vidro o nome do material faz o papel do nome da tipologia.
  */
 export function resolverFamilia(item: Entrada): FamiliaMaquete {
+  // O modelo escolhido no item vale mais que qualquer dedução pelo nome (HU-36).
+  const escolhido = FAMILIAS.find((f) => f.valor === item.modeloPeca);
+  if (escolhido) return escolhido.valor;
   const t = normalizar(item.rotulo);
   const modelo = item.modelo ?? null;
   const n = item.folhas && item.folhas >= 1 ? item.folhas : 1;

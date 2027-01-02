@@ -3,7 +3,7 @@ import { listarFila } from "@/lib/offline/fila";
 import { gravarRascunho, lerRascunho, novoRascunho } from "@/lib/orcamentos/local";
 import type { OrcamentoLocal } from "@/lib/orcamentos/tipos";
 
-function rascunho(extra: Partial<OrcamentoLocal> = {}, item = { materialId: 2, larguraCm: "120,0", alturaCm: "190,0", quantidade: "1" }): OrcamentoLocal {
+function rascunho(extra: Partial<OrcamentoLocal> = {}, item = { materialId: 2, larguraCm: "120,0", alturaCm: "190,0", quantidade: "1", produto: undefined }): OrcamentoLocal {
   return {
     ...novoRascunho({ clienteId: 12, clienteNome: "Maria Fernandes", descricao: "Box", percentualInstalacao: "15", validadeDias: "15", item }),
     ...extra,
@@ -31,7 +31,7 @@ describe("rascunho offline", () => {
   });
 
   it("rascunho incompleto fica só no aparelho, sem operação, até ficar enviável", () => {
-    const r = rascunho({}, { materialId: 2, larguraCm: "", alturaCm: "", quantidade: "1" });
+    const r = rascunho({}, { materialId: 2, larguraCm: "", alturaCm: "", quantidade: "1", produto: undefined });
     gravarRascunho(r);
     expect(listarFila()).toHaveLength(0);
     expect(lerRascunho(r.idLocal)?.sincronizado).toBe(false);

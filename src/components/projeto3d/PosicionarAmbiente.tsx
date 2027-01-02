@@ -13,6 +13,8 @@ import { conferirArquivo, conferirReduzida, MSG_FOTO, reduzirFoto } from "@/lib/
 import { MSG_3D, numero, type FotoAmbiente, type ItemProjeto3d, type Posicao } from "@/lib/projeto3d/tipos";
 import { temWebgl } from "@/lib/projeto3d/webgl";
 import { listarTipologias } from "@/lib/tipologias/api";
+import { ehModelo } from "@/lib/orcamentos/produtos";
+import { rotuloDaFamilia } from "@/lib/projeto3d/maquete";
 import MaqueteSistema, { type ItemDaMaquete } from "./MaqueteSistema";
 import { useOnline } from "@/lib/useOnline";
 import "./projeto3d.css";
@@ -23,8 +25,8 @@ function paraItem(i: ItemDTO, tipologias?: Map<number, { modelo: string; categor
   const e = i.esquadria;
   return {
     tipo: e ? "ESQUADRIA" : "VIDRO",
-    rotulo: e ? e.tipologiaNome : `Vidro ${i.vidroNome}`,
-    folhas: e ? e.numFolhas : null,
+    rotulo: e ? e.tipologiaNome : ehModelo(i.modeloPeca) ? rotuloDaFamilia(i.modeloPeca) : `Vidro ${i.vidroNome}`,
+    folhas: e ? e.numFolhas : (i.folhas ?? null),
     corPerfil: e ? e.corNome : null,
     vidro: i.vidroNome,
     larguraCm: numero(i.larguraCm),
@@ -32,6 +34,8 @@ function paraItem(i: ItemDTO, tipologias?: Map<number, { modelo: string; categor
     quantidade: i.quantidade,
     modelo: e ? (tipologias?.get(e.tipologiaId)?.modelo ?? null) : null,
     categoria: e ? (tipologias?.get(e.tipologiaId)?.categoria ?? null) : null,
+    modeloPeca: i.modeloPeca ?? null,
+    corFerragem: i.corFerragem ?? null,
   };
 }
 
