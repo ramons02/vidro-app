@@ -4,6 +4,7 @@ import type { Material } from "@/lib/materiais/api";
 import type { Parametros } from "@/lib/orcamentos/parametros";
 import { lerPercentual } from "@/lib/orcamentos/entrada";
 import { montarResumo } from "@/lib/orcamentos/resumo";
+import { descricaoProduto } from "@/lib/orcamentos/produtos";
 import type { OrcamentoLocal } from "@/lib/orcamentos/tipos";
 import { dataBr, type ItemProposta, type PropostaView } from "./tipos";
 
@@ -35,6 +36,11 @@ export function propostaDoRascunho(o: OrcamentoLocal, materiais: Material[], par
       const linha = e?.linhaNome ?? parametros?.linhas.find((x) => x.id === item.esquadria?.linhaId)?.nome ?? "";
       const cor = e?.corNome ?? parametros?.cores.find((c) => c.id === item.esquadria?.corId)?.nome ?? "";
       itens.push({ posicao: i + 1, descricao: [tipologia, linha, cor].filter(Boolean).join(", "), detalhe: `Vão ${l} x ${a} cm, vidro ${vidro}`, valor });
+    } else if (doServidor ? doServidor.modeloPeca : item.produto && item.modeloPeca) {
+      const modelo = (doServidor ? doServidor.modeloPeca : item.modeloPeca) as string;
+      const folhas = (doServidor ? doServidor.folhas : item.folhas) ?? 1;
+      const cor = doServidor ? doServidor.corFerragem : item.corFerragem;
+      itens.push({ posicao: i + 1, descricao: descricaoProduto(modelo, folhas, cor), detalhe: `vidro ${vidro}, ${l} x ${a} cm, ${item.quantidade} un`, valor });
     } else {
       itens.push({ posicao: i + 1, descricao: `Vidro ${vidro}`, detalhe: `${l} x ${a} cm, ${item.quantidade} un`, valor });
     }

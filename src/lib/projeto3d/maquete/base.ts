@@ -27,6 +27,8 @@ export type Contexto = {
   a: number;
   /** Folhas informadas (pelo menos 1). */
   n: number;
+  /** Folhas escolhidas no item (HU-36): desenhar exatamente essas, sem acrescentar painéis pela largura. */
+  exato?: boolean;
   /** Espessura do perfil e profundidade do marco. */
   p: number;
   prof: number;

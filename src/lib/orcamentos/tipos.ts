@@ -21,6 +21,16 @@ export type ItemLocal = {
   larguraCm: string;
   alturaCm: string;
   quantidade: string;
+  /**
+   * Escolhas do item de vidro (HU-36). `produto` ausente: item antigo, aceito sem produto; nulo: item novo a completar.
+   * Na esquadria, produto e folhas só filtram a tipologia.
+   */
+  produto?: string | null;
+  modeloPeca?: string | null;
+  folhas?: number | null;
+  corFerragem?: string | null;
+  /** Item antigo que ganhou produto agora: a escolha ainda pode ser desfeita. */
+  produtoOpcional?: boolean;
 };
 
 export type CorteDTO = {
@@ -66,6 +76,11 @@ export type ItemDTO = {
   valorItem: string;
   /** Presente só no item de esquadria. */
   esquadria?: EsquadriaDTO | null;
+  /** Nulos em item sem produto; ausentes em respostas de versões anteriores da API. */
+  produto?: string | null;
+  modeloPeca?: string | null;
+  folhas?: number | null;
+  corFerragem?: string | null;
 };
 
 export type OrcamentoDTO = {

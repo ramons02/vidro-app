@@ -21,6 +21,8 @@ export function doServidor(d: OrcamentoDTO): OrcamentoLocal {
       idServidor: i.id,
       tipo: i.tipo,
       ...(i.esquadria ? { esquadria: { tipologiaId: i.esquadria.tipologiaId, linhaId: i.esquadria.linhaId, corId: i.esquadria.corId } } : {}),
+      // O nulo do servidor vira campo ausente: item antigo não passa a ser tratado como incompleto.
+      ...(i.produto ? { produto: i.produto, modeloPeca: i.modeloPeca, folhas: i.folhas, corFerragem: i.corFerragem } : {}),
       materialId: i.materialId,
       larguraCm: i.larguraCm.replace(".", ","),
       alturaCm: i.alturaCm.replace(".", ","),

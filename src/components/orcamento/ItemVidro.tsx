@@ -26,6 +26,12 @@ type Props = {
   onRemover: () => void;
   /** Troca entre vidro e esquadria de alumínio (HU-12). Sem ele, o tipo fica fixo. */
   onTipo?: (tipo: TipoItem) => void;
+  /** Escolha do produto, antes do tipo do item (HU-36). */
+  antes?: React.ReactNode;
+  /** Maquete 3D do item em edição (HU-36). */
+  maquete?: React.ReactNode;
+  /** Chamado quando a pessoa mexe neste item. */
+  onAtivar?: () => void;
   /** Campos extras do tipo, logo depois do tipo do item (esquadria: tipologia, linha e cor). */
   topo?: React.ReactNode;
   /** Conteúdo depois do valor do item (esquadria: lista de corte e rodapé). */
@@ -48,6 +54,9 @@ export default function ItemVidro({
   onAlterar,
   onRemover,
   onTipo,
+  antes,
+  maquete,
+  onAtivar,
   topo,
   rodape,
   avisoVao,
@@ -70,7 +79,7 @@ export default function ItemVidro({
   const opcoes = inativo && material ? [material, ...vidros] : vidros;
 
   return (
-    <section className="card item-orc" aria-label={`Item ${indice + 1}`}>
+    <section className="card item-orc" aria-label={`Item ${indice + 1}`} onFocus={onAtivar} onPointerDown={onAtivar}>
       <div className="item-topo">
         <h3>Item {indice + 1}</h3>
         {podeRemover && !somenteLeitura && (
@@ -79,6 +88,7 @@ export default function ItemVidro({
           </button>
         )}
       </div>
+      {antes}
       <div className="campo">
         <label htmlFor={`${id}-tipo`}>Tipo do item</label>
         <select
@@ -179,6 +189,7 @@ export default function ItemVidro({
           {mensagem("quantidade")}
         </div>
       </div>
+      {maquete}
       {avisoVao && (
         <p className="campo-erro" role="alert">
           {avisoVao}

@@ -10,7 +10,7 @@ import { servidorSincronizacao } from "./apoioSincronizacao";
 beforeEach(() => {
   vi.spyOn(sessao, "obterToken").mockReturnValue("jwt");
   vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
-  gravarRascunho(novoRascunho({ clienteId: 12, clienteNome: "Maria", descricao: "Obra", percentualInstalacao: "15", validadeDias: "15", item: { materialId: 2, larguraCm: "120,0", alturaCm: "190,0", quantidade: "1" } }));
+  gravarRascunho(novoRascunho({ clienteId: 12, clienteNome: "Maria", descricao: "Obra", percentualInstalacao: "15", validadeDias: "15", item: { materialId: 2, larguraCm: "120,0", alturaCm: "190,0", quantidade: "1", produto: undefined } }));
 });
 afterEach(() => {
   vi.restoreAllMocks();

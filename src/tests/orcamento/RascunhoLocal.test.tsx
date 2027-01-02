@@ -28,7 +28,7 @@ function semear(extra: Partial<OrcamentoLocal> = {}): OrcamentoLocal {
       descricao: "Box de banheiro",
       percentualInstalacao: "15",
       validadeDias: "15",
-      item: { materialId: 2, larguraCm: "120,0", alturaCm: "190,0", quantidade: "1" },
+      item: { materialId: 2, larguraCm: "120,0", alturaCm: "190,0", quantidade: "1", produto: undefined },
     }),
     ...extra,
   };

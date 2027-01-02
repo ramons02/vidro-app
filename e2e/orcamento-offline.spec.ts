@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { abrirNovoOrcamento, criarOrcamento, entrar, simularOrcamentos } from "./apoio-orcamento";
+import { escolherProduto, abrirNovoOrcamento, criarOrcamento, entrar, simularOrcamentos } from "./apoio-orcamento";
 
 test("monta e edita o orçamento sem conexão e sincroniza ao religar, sem duplicar (CA-5, CA-6)", async ({ page, context }) => {
   const api = await simularOrcamentos(page);
@@ -14,15 +14,16 @@ test("monta e edita o orçamento sem conexão e sincroniza ao religar, sem dupli
 
   await page.getByLabel("Largura (cm)").fill("120");
   await page.getByLabel("Altura (cm)").fill("190");
-  await page.getByLabel("Vidro").selectOption({ label: "Temperado incolor 8mm" });
+  await page.getByLabel("Vidro", { exact: true }).selectOption({ label: "Temperado incolor 8mm" });
   const resumo = page.getByLabel("Resumo do orçamento");
   await expect(resumo).toContainText("R$ 866,40");
   await expect(resumo).toContainText("R$ 996,36");
   await page.getByRole("button", { name: "+ Adicionar item" }).click();
+  await escolherProduto(page, 1);
   await page.getByLabel("Largura (cm)").nth(1).fill("100");
   await page.getByLabel("Altura (cm)").nth(1).fill("100");
   await page.getByLabel("Quantidade").nth(1).fill("3");
-  await page.getByLabel("Vidro").nth(1).selectOption({ label: "Espelho 4mm" });
+  await page.getByLabel("Vidro", { exact: true }).nth(1).selectOption({ label: "Espelho 4mm" });
   await expect(resumo).toContainText("R$ 2.216,40");
   await expect(resumo).toContainText("R$ 2.548,86");
   await page.waitForTimeout(900);
@@ -53,6 +54,6 @@ test("a escolha da calculadora chega ao orçamento com o item preenchido (HU-10)
   await criarOrcamento(page);
   await expect(page.getByLabel("Largura (cm)")).toHaveValue("120,0");
   await expect(page.getByLabel("Quantidade")).toHaveValue("3");
-  await expect(page.getByLabel("Vidro")).toHaveValue("2");
+  await expect(page.getByLabel("Vidro", { exact: true })).toHaveValue("2");
   await expect(page.getByLabel("Resumo do orçamento")).toContainText("R$ 2.599,20");
 });

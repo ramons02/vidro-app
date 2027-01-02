@@ -1,3 +1,4 @@
+import { escolherProduto } from "./apoio-orcamento";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { conferirSemRolagemHorizontal } from "./apoio";
 import { criarServidor } from "./apoio-sincronizacao";
@@ -26,9 +27,10 @@ async function prepararConflito(browser: Browser, servidor: ReturnType<typeof cr
   await b.page.getByLabel("Cliente").selectOption({ label: "Maria Fernandes" });
   await b.page.getByLabel("Descrição da obra").fill("Obra original");
   await b.page.getByRole("button", { name: "Criar orçamento" }).click();
+  await escolherProduto(b.page);
   await b.page.getByLabel("Largura (cm)").fill("120");
   await b.page.getByLabel("Altura (cm)").fill("190");
-  await b.page.getByLabel("Vidro").selectOption({ label: "Temperado incolor 8mm" });
+  await b.page.getByLabel("Vidro", { exact: true }).selectOption({ label: "Temperado incolor 8mm" });
   await expect(b.page.getByText("#0001")).toBeVisible();
   await expect(b.page.getByText("Aguardando sincronização")).toHaveCount(0);
 

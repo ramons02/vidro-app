@@ -20,7 +20,7 @@ beforeEach(() => {
 });
 
 function pendente() {
-  gravarRascunho(novoRascunho({ clienteId: 12, clienteNome: "Maria", descricao: "Obra", percentualInstalacao: "15", validadeDias: "15", item: { materialId: 2, larguraCm: "120,0", alturaCm: "190,0", quantidade: "1" } }));
+  gravarRascunho(novoRascunho({ clienteId: 12, clienteNome: "Maria", descricao: "Obra", percentualInstalacao: "15", validadeDias: "15", item: { materialId: 2, larguraCm: "120,0", alturaCm: "190,0", quantidade: "1", produto: undefined } }));
 }
 
 async function abrirMenu(u: ReturnType<typeof userEvent.setup>) {

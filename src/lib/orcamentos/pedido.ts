@@ -3,6 +3,7 @@ import type { PedidoOrcamento } from "./api";
 import { lerDesconto } from "./calculo";
 import { lerPercentual, lerValidade } from "./entrada";
 import { formaValida } from "./pagamento";
+import { COR_PADRAO, faltaProduto } from "./produtos";
 import type { OrcamentoLocal } from "./tipos";
 
 /**
@@ -25,7 +26,11 @@ export function pedidoDe(o: OrcamentoLocal): PedidoOrcamento | null {
     if (!l.ok || !a.ok || !q.ok || i.materialId === null) return null;
     const e = i.esquadria;
     if (i.tipo === "ESQUADRIA" && (!e || e.tipologiaId === null || e.linhaId === null || e.corId === null)) return null;
+    if (faltaProduto(i)) return null;
     itens.push({
+      ...(i.tipo === "VIDRO" && i.produto
+        ? { produto: i.produto, modeloPeca: i.modeloPeca as string, folhas: i.folhas as number, corFerragem: i.corFerragem ?? COR_PADRAO }
+        : {}),
       ...(i.idServidor !== undefined ? { id: i.idServidor } : {}),
       idLocal: i.idLocal,
       tipo: i.tipo,

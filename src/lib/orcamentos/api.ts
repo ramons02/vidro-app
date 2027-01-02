@@ -14,6 +14,11 @@ export type PedidoItem = {
   id?: number;
   idLocal: string;
   tipo: "VIDRO" | "ESQUADRIA";
+  /** Só em item de vidro com produto (HU-36). */
+  produto?: string;
+  modeloPeca?: string;
+  folhas?: number;
+  corFerragem?: string;
   /** Vidro do item; na esquadria, o vidro do vão. */
   materialId: number;
   /** Só em esquadria: o servidor calcula cortes, perfil e valores a partir destas escolhas. */

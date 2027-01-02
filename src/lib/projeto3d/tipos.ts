@@ -11,6 +11,9 @@ export type ItemProjeto3d = {
   /** Modelo e categoria da tipologia (HU-33); ausentes em item de vidro e em API antiga. */
   modelo?: string | null;
   categoria?: string | null;
+  /** Modelo e cor das ferragens escolhidos no item (HU-36); ausentes em item antigo e em API antiga. */
+  modeloPeca?: string | null;
+  corFerragem?: string | null;
 };
 
 /** Posição da peça sobre a foto: x e y são o centro e largura a largura dela, em frações da foto; ângulos em graus. */
