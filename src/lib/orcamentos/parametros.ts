@@ -31,6 +31,7 @@ export const MSG_PARAMETROS = {
   semBiblioteca: "Sem tipologias e linhas salvas neste aparelho. Conecte-se uma vez para carregar.",
   semCores: "Sem lista de cores salva neste aparelho. Conecte-se uma vez para carregar.",
   semTipologia: "Nenhuma tipologia de alumínio cadastrada. Cadastre em Tipologias.",
+  semTipologiaDoProduto: "Nenhuma esquadria de alumínio cadastrada para este produto.",
   tipologiaInvalida: "Tipologia inválida. Escolha uma tipologia de alumínio.",
   linhaInativa: "Linha inativa. Escolha outra linha.",
   corInvalida: "Cor inválida.",

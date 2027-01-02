@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 function rascunho(descricao: string, extra: Partial<OrcamentoLocal> = {}): OrcamentoLocal {
-  const o = { ...novoRascunho({ clienteId: 12, clienteNome: "Maria", descricao, percentualInstalacao: "15", validadeDias: "15", item: { materialId: 2, larguraCm: "120,0", alturaCm: "190,0", quantidade: "1" } }), ...extra };
+  const o = { ...novoRascunho({ clienteId: 12, clienteNome: "Maria", descricao, percentualInstalacao: "15", validadeDias: "15", item: { materialId: 2, larguraCm: "120,0", alturaCm: "190,0", quantidade: "1", produto: undefined } }), ...extra };
   gravarRascunho(o);
   return o;
 }

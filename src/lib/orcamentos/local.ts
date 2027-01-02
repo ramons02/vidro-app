@@ -1,6 +1,7 @@
 import { gravarItem, lerItem, novoUuid } from "@/lib/offline/db";
 import { atualizarPendencias } from "@/lib/offline/pendencias";
 import { registrarAlteracao } from "@/lib/offline/rascunhos";
+import { escolhaDeProduto, type Produto } from "./produtos";
 import type { EsquadriaLocal, ItemLocal, OrcamentoLocal, TipoItem } from "./tipos";
 
 /**
@@ -41,16 +42,22 @@ export function gravarRascunho(o: OrcamentoLocal) {
 
 export function itemVazio(
   materialId: number | null,
-  parcial: Partial<Pick<ItemLocal, "larguraCm" | "alturaCm" | "quantidade" | "tipo" | "esquadria">> = {},
+  parcial: Partial<Pick<ItemLocal, "larguraCm" | "alturaCm" | "quantidade" | "tipo" | "esquadria" | "produto" | "modeloPeca" | "folhas">> = {},
 ): ItemLocal {
-  return { idLocal: novoId(), tipo: "VIDRO", materialId, larguraCm: "", alturaCm: "", quantidade: "1", ...parcial };
+  return { idLocal: novoId(), tipo: "VIDRO", materialId, larguraCm: "", alturaCm: "", quantidade: "1", produto: null, ...parcial };
 }
 
 /** Troca o tipo do item. Voltar para vidro descarta os campos de esquadria (HU-12). */
 export function trocarTipoItem(item: ItemLocal, tipo: TipoItem, esquadria: EsquadriaLocal = { tipologiaId: null, linhaId: null, corId: null }): ItemLocal {
-  const { esquadria: _descartada, ...resto } = item;
+  const { esquadria: _descartada, modeloPeca, corFerragem, folhas, ...resto } = item;
   void _descartada;
-  return tipo === "ESQUADRIA" ? { ...resto, tipo, esquadria } : { ...resto, tipo };
+  if (tipo === item.tipo) return { ...item, ...(tipo === "ESQUADRIA" ? { esquadria } : {}) };
+  // A troca apaga o que é da outra construção (HU-36); o produto continua. No vidro, um só modelo já vem preenchido.
+  void modeloPeca;
+  void corFerragem;
+  void folhas;
+  if (tipo === "ESQUADRIA") return { ...resto, tipo, esquadria };
+  return { ...resto, tipo, ...(resto.produto ? escolhaDeProduto(resto.produto as Produto) : {}) };
 }
 
 export type DadosNovo = {
@@ -68,6 +75,9 @@ export type DadosNovo = {
     quantidade: string;
     tipo?: TipoItem;
     esquadria?: EsquadriaLocal;
+    produto?: string | null;
+    modeloPeca?: string | null;
+    folhas?: number | null;
   };
 };
 

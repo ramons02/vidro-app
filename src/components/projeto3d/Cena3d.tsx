@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { estiloMarcador, moverPara, projetarAmbiente } from "@/lib/projeto3d/ambiente";
 import { afastamento, COR_FERRAGEM, COR_VEDACAO, corDoPerfil, corDoVidro, montarModelo, rotuloDaFamilia, type EstiloMaquete, type FamiliaMaquete, type Peca } from "@/lib/projeto3d/maquete";
 import type { ItemProjeto3d, Posicao } from "@/lib/projeto3d/tipos";
+import { CORES_FERRAGEM } from "@/lib/orcamentos/produtos";
 
 export type AmbienteCena = {
   fotoUrl: string;
@@ -69,7 +70,9 @@ export default function Cena3d({ item, como, estilo, explodir = false, ambiente,
     let vivo = true;
     let limpar = () => {};
     (async () => {
-      const THREE = await import("three");
+      // Sem conexão e sem o 3D guardado, ficam o desenho 2D e o texto (HU-36, FR-010).
+      const THREE = await import("three").catch(() => null);
+      if (!THREE) return falha.current?.();
       const alvo = canvas.current;
       const area = caixa.current;
       if (!vivo || !alvo || !area) return;
@@ -95,19 +98,21 @@ export default function Cena3d({ item, como, estilo, explodir = false, ambiente,
       const trans = (cor: string, opacidade: number) =>
         new THREE.MeshStandardMaterial({ color: cor, transparent: true, opacity: opacidade, roughness: blindex ? 0.04 : 0.1, metalness: blindex ? 0.0 : 0.1, depthWrite: false, envMapIntensity: blindex ? 1.4 : 1 });
       const perfil = () => metal(corDoPerfil(item.corPerfil), 0.65, 0.38);
+      // Cor das ferragens escolhida no item (HU-36).
+      const corFerragem = CORES_FERRAGEM.find((x) => x.codigo === item.corFerragem)?.hex;
       const porPapel: Record<Peca["papel"], InstanceType<typeof THREE.MeshStandardMaterial>> = {
         marco: perfil(),
         trilho: perfil(),
         perfilFolha: perfil(),
         vidro: trans(v.cor, v.opacidade),
         espelho: metal("#c7d0d6", 0.9, 0.08),
-        ferragem: metal(COR_FERRAGEM, 0.9, 0.3),
+        ferragem: metal(corFerragem ?? COR_FERRAGEM, 0.9, 0.3),
         vedacao: metal(COR_VEDACAO, 0.05, 0.85),
         borda: trans("#cdeee6", 0.75),
       };
       // Ferragens em inox escovado, cromado e preto fosco (roldana de nylon, trava e fecho).
       const inox = porPapel.ferragem;
-      const cromado = metal("#d9dde1", 1, 0.16);
+      const cromado = metal(corFerragem ?? "#d9dde1", 1, 0.16);
       const pretoFosco = metal("#26272a", 0.2, 0.6);
       const porTipo = (t: string | undefined) => {
         if (t === "roldana") return pretoFosco;
@@ -195,7 +200,9 @@ export default function Cena3d({ item, como, estilo, explodir = false, ambiente,
       const cena = new THREE.Scene();
       cena.add(grupo);
       // Mapa de ambiente gerado uma só vez (reflexo do inox e do vidro), liberado ao desmontar a cena (FR-011).
-      const { RoomEnvironment } = await import("three/examples/jsm/environments/RoomEnvironment.js");
+      const sala = await import("three/examples/jsm/environments/RoomEnvironment.js").catch(() => null);
+      if (!sala) return falha.current?.();
+      const { RoomEnvironment } = sala;
       const gerador = new THREE.PMREMGenerator(renderer);
       const salaAmbiente = new RoomEnvironment();
       const alvoAmbiente = gerador.fromScene(salaAmbiente, 0.04);

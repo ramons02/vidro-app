@@ -15,6 +15,9 @@ import { espacoEsgotado, MSG_SEM_ESPACO } from "@/lib/offline/db";
 import { useOnline } from "@/lib/useOnline";
 import CamposOrcamento, { type DadosCampos, type ErrosCampos } from "./CamposOrcamento";
 import EditorOrcamento from "./EditorOrcamento";
+import { escolhaDaTipologiaDeVidro, produtoDaTipologia } from "@/lib/orcamentos/produtos";
+import { carregarBiblioteca } from "@/lib/tipologias/cache";
+import type { Tipologia } from "@/lib/tipologias/tipos";
 
 /** Padrões da API (parâmetros de configuração): instalação 15% e validade 15 dias. */
 const PADRAO = { percentualInstalacao: "15", validadeDias: "15" };
@@ -50,6 +53,7 @@ export default function NovoOrcamento() {
   const [erros, setErros] = useState<ErrosCampos>({});
   const [enviado, setEnviado] = useState(false);
   const [parametros, setParametros] = useState<Parametros | null>(null);
+  const [biblioteca, setBiblioteca] = useState<Tipologia[]>([]);
   const [criado, setCriado] = useState<string | null>(null);
   const [semEspaco, setSemEspaco] = useState(false);
   const criando = useRef(false);
@@ -71,6 +75,9 @@ export default function NovoOrcamento() {
   useEffect(() => {
     if (tipologiaPedida === null) return;
     let vivo = true;
+    void carregarBiblioteca().then((r) => {
+      if (vivo && (r.estado === "ok" || r.estado === "falha")) setBiblioteca(r.dados?.tipologias ?? []);
+    });
     void carregarParametros().then((r) => {
       if (vivo && r.estado === "ok") setParametros(r.parametros);
     });
@@ -103,7 +110,8 @@ export default function NovoOrcamento() {
     const q = busca.get("quantidade");
     const quantidade = q !== null && lerQuantidadeCalc(q).ok ? q.trim() : "1";
     const idTipologia = tipologiaPedida !== null && /^\d+$/.test(tipologiaPedida) ? Number(tipologiaPedida) : null;
-    const aluminio = idTipologia !== null && parametros?.tipologias.some((t) => t.id === idTipologia);
+    const aluminio = idTipologia !== null ? parametros?.tipologias.find((t) => t.id === idTipologia) : undefined;
+    const deVidro = aluminio ? undefined : biblioteca.find((t) => t.id === idTipologia && t.categoria !== "ALUMINIO");
     const rascunho = novoRascunho({
       clienteId: dados.clienteId,
       ...(pendenteEscolhido?.idLocal ? { clienteIdLocal: pendenteEscolhido.idLocal } : {}),
@@ -118,8 +126,13 @@ export default function NovoOrcamento() {
         alturaCm: medidaDoEndereco(busca.get("altura"), "altura"),
         quantidade,
         ...(aluminio && parametros
-          ? { tipo: "ESQUADRIA" as const, esquadria: escolhasPadrao({ tipologiaId: idTipologia, linhaId: null, corId: null }, parametros) }
+          ? {
+              tipo: "ESQUADRIA" as const,
+              esquadria: escolhasPadrao({ tipologiaId: idTipologia, linhaId: null, corId: null }, parametros),
+              produto: produtoDaTipologia(aluminio.modelo),
+            }
           : {}),
+        ...(deVidro ? escolhaDaTipologiaDeVidro(deVidro) : {}),
       },
     });
     gravarRascunho(rascunho);

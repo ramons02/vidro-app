@@ -3,6 +3,7 @@ import { useId } from "react";
 import { formatarDecimal, formatarMoeda } from "@/lib/decimal";
 import type { Parametros } from "@/lib/orcamentos/parametros";
 import { linhasAtivas, MSG_PARAMETROS } from "@/lib/orcamentos/parametros";
+import { filtrarPorProduto } from "@/lib/orcamentos/produtos";
 import type { AvisosEsquadria } from "@/lib/orcamentos/resumo";
 import type { EsquadriaLocal } from "@/lib/orcamentos/tipos";
 import TabelaCorte, { type LinhaTabelaCorte } from "./TabelaCorte";
@@ -24,13 +25,18 @@ type Props = {
   avisos: AvisosEsquadria;
   somenteLeitura: boolean;
   onAlterar: (parcial: Partial<EsquadriaLocal>) => void;
+  /** Produto e folhas escolhidos filtram a tipologia (HU-36, FR-004). */
+  produto?: string | null;
+  folhas?: number | null;
+  onFolhas?: (folhas: number | null) => void;
 };
 
 /** Escolhas da esquadria: tipologia de alumínio, linha do perfil e cor. Trocar a linha recalcula o item na hora. */
-export default function ItemEsquadria({ esquadria, parametros, avisos, somenteLeitura, onAlterar }: Props) {
+export default function ItemEsquadria({ esquadria, parametros, avisos, somenteLeitura, onAlterar, produto, folhas, onFolhas }: Props) {
   const id = useId();
   const e = esquadria ?? { tipologiaId: null, linhaId: null, corId: null };
-  const tipologias = parametros?.tipologias ?? [];
+  const tipologias = parametros ? filtrarPorProduto(parametros, produto, folhas).tipologias : [];
+  const opcoesFolhas = parametros && produto ? [...new Set(filtrarPorProduto(parametros, produto, null).tipologias.map((t) => t.folhas))].sort((a, b) => a - b) : [];
   const linhas = parametros ? linhasAtivas(parametros) : [];
   const linhaAtual = parametros?.linhas.find((l) => l.id === e.linhaId);
   const opcoesLinha = linhaAtual && !linhaAtual.ativo ? [linhaAtual, ...linhas] : linhas;
@@ -53,12 +59,25 @@ export default function ItemEsquadria({ esquadria, parametros, avisos, somenteLe
       )}
       {parametros && !parametros.semBiblioteca && tipologias.length === 0 && (
         <div className="aviso" role="status">
-          {MSG_PARAMETROS.semTipologia}
+          {produto ? MSG_PARAMETROS.semTipologiaDoProduto : MSG_PARAMETROS.semTipologia}
         </div>
       )}
       {parametros?.semCores && (
         <div className="aviso" role="status">
           {MSG_PARAMETROS.semCores}
+        </div>
+      )}
+      {onFolhas && opcoesFolhas.length > 1 && !somenteLeitura && (
+        <div className="campo">
+          <label htmlFor={`${id}-folhas`}>Folhas</label>
+          <select id={`${id}-folhas`} className="f" value={folhas ?? ""} onChange={(ev) => onFolhas(ev.target.value === "" ? null : Number(ev.target.value))}>
+            <option value="">Todas</option>
+            {opcoesFolhas.map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
         </div>
       )}
       <div className="campo">

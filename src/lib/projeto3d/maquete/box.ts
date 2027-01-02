@@ -17,9 +17,13 @@ export function boxCanto(c: Contexto): Resultado {
   const pecas: Peca[] = frontal.pecas.map((p) => ({ ...p, centro: [p.centro[0], p.centro[1], p.centro[2] + dz] }));
   const compr = D - frontal.profundidadeCm;
   const h = c.a - 3;
-  const lateral = painel(c.l / 2 - c.esp / 2 - 1.2, 0, -D / 2 + 1.2 + (compr - 1.2) / 2, c.esp, h, c.esp, 2);
-  lateral.tamanho = [c.esp, h, compr - 1.2];
-  pecas.push(lateral);
+  const laterais = c.n >= 4 ? 2 : 1;
+  const cada = (compr - 1.2) / laterais;
+  for (let i = 0; i < laterais; i++) {
+    const lateral = painel(c.l / 2 - c.esp / 2 - 1.2, 0, -D / 2 + 1.2 + i * cada + cada / 2, c.esp, h, c.esp, 2 + i);
+    lateral.tamanho = [c.esp, h, cada - (laterais > 1 ? 0.6 : 0)];
+    pecas.push(lateral);
+  }
   // Perfil U na parede do fundo e suportes de canto que unem o vidro lateral ao frontal.
   pecas.push(perfilUVertical(c.l / 2 - c.esp / 2 - 1.2, -h / 2, h / 2, -D / 2 + 0.6, 1.2));
   for (const y of [h / 2 - 12, -h / 2 + 12]) pecas.push(caixa("ferragem", "suporte", c.l / 2 - c.esp / 2 - 1.2, y, dz - frontal.profundidadeCm / 2, c.esp + 1.2, 6 * c.k, 3));

@@ -19,6 +19,8 @@ function deItem(i: ItemBruto): ItemProjeto3d {
     quantidade: numero(i.quantidade),
     modelo: i.modelo ? String(i.modelo) : null,
     categoria: i.categoria ? String(i.categoria) : null,
+    modeloPeca: i.modeloPeca ? String(i.modeloPeca) : null,
+    corFerragem: i.corFerragem ? String(i.corFerragem) : null,
   };
 }
 

@@ -83,7 +83,7 @@ export async function abrirProposta(page: Page) {
   await criarOrcamento(page);
   await page.getByLabel("Largura (cm)").fill("120");
   await page.getByLabel("Altura (cm)").fill("190");
-  await page.getByLabel("Vidro").selectOption({ label: "Temperado incolor 8mm" });
+  await page.getByLabel("Vidro", { exact: true }).selectOption({ label: "Temperado incolor 8mm" });
   await page.getByText("#0001").waitFor();
   await page.getByRole("link", { name: "Ver proposta" }).click();
   await page.getByText("Proposta comercial #0001").waitFor();

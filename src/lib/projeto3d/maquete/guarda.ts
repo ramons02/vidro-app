@@ -3,7 +3,7 @@ import { correrBlindex } from "./blindex-correr";
 
 /** Lote guarda-corpo e sacada (HU-34): vidro temperado preso por botões de inox, sem moldura. */
 export function guardaCorpo(c: Contexto): Resultado {
-  const n = Math.max(c.n, Math.ceil(c.l / 150));
+  const n = c.exato ? c.n : Math.max(c.n, Math.ceil(c.l / 150));
   const g = 1;
   const wp = (c.l - (n - 1) * g) / n;
   const k = c.k;

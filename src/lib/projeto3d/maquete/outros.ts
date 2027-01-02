@@ -3,7 +3,7 @@ import { perfilUHorizontal } from "./blindex";
 
 /** Lote outros: divisória, vitrine, fachada e pele de vidro. */
 export function divisoria(c: Contexto): Resultado {
-  const n = Math.max(c.n, Math.ceil(c.l / 150));
+  const n = c.exato ? c.n : Math.max(c.n, Math.ceil(c.l / 150));
   const g = 1;
   const wp = (c.l - (n - 1) * g) / n;
   const prof = Math.max(3, c.esp + 1.6);

@@ -20,6 +20,9 @@ import CamposOrcamento, { type DadosCampos, type ErrosCampos } from "./CamposOrc
 import ItemEsquadria, { RodapeEsquadria, type ExibicaoEsquadria } from "./ItemEsquadria";
 import MarcaPendente from "../offline/MarcaPendente";
 import ItemVidro from "./ItemVidro";
+import { EscolhaModelo, EscolhaProduto } from "./EscolhaProduto";
+import MaqueteItem, { precarregar3d } from "./MaqueteItem";
+import { faltaProduto, filtrarPorProduto, msgEscolhaProduto, produtoDaTipologia } from "@/lib/orcamentos/produtos";
 import { tipoDocumentoDe } from "@/lib/orcamentos/notaFiscal";
 import SolicitarNotaRemota from "./SolicitarNotaRemota";
 import ResumoOrcamento from "./ResumoOrcamento";
@@ -96,6 +99,12 @@ export default function EditorOrcamento({ referencia }: { referencia: string }) 
   const parametrosRef = useRef<Parametros | null>(null);
   const onlineRef = useRef(online);
   const resumoRef = useRef<ReturnType<typeof montarResumo> | null>(null);
+  /** Item em edição: o único com a maquete 3D (HU-36). */
+  const [ativo, setAtivo] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (online) precarregar3d();
+  }, [online]);
 
   useEffect(() => {
     onlineRef.current = online;
@@ -282,8 +291,10 @@ export default function EditorOrcamento({ referencia }: { referencia: string }) 
     if (!parametros || !o || o.status !== "RASCUNHO") return;
     const incompleto = (i: ItemLocal) =>
       i.tipo === "ESQUADRIA" && (!i.esquadria || i.esquadria.tipologiaId === null || i.esquadria.linhaId === null || i.esquadria.corId === null);
-    if (!o.itens.some(incompleto)) return;
-    alterar((x) => ({ ...x, itens: x.itens.map((i) => (incompleto(i) ? { ...i, esquadria: escolhasPadrao(i.esquadria, parametros) } : i)) }));
+    const completar = (i: ItemLocal) => escolhasPadrao(i.esquadria, filtrarPorProduto(parametros, i.produto, i.folhas));
+    // Só altera se houver o que preencher: produto sem tipologia fica em branco.
+    if (!o.itens.some((i) => incompleto(i) && JSON.stringify(completar(i)) !== JSON.stringify(i.esquadria))) return;
+    alterar((x) => ({ ...x, itens: x.itens.map((i) => (incompleto(i) ? { ...i, esquadria: completar(i) } : i)) }));
   }, [parametros, orc, alterar]);
 
   const materiais = useMemo(() => catalogo?.materiais ?? [], [catalogo]);
@@ -440,8 +451,23 @@ export default function EditorOrcamento({ referencia }: { referencia: string }) 
         onSair={() => setEnviadoUmaVez(true)}
       />
 
+      {!leitura &&
+        orc.itens.map((item, i) =>
+          faltaProduto(item) ? (
+            <div key={item.idLocal} className="aviso" role="status">
+              {msgEscolhaProduto(i + 1)}
+            </div>
+          ) : null,
+        )}
       {orc.itens.map((item, i) => {
         const dtoItem = srv ? srv.itens[i] : null;
+        const mudarItem = (fn: (x: ItemLocal) => ItemLocal) => {
+          setAtivo(item.idLocal);
+          alterar((o) => ({ ...o, itens: o.itens.map((x) => (x.idLocal === item.idLocal ? fn(x) : x)) }));
+        };
+        const tipologia = parametros?.tipologias.find((t) => t.id === item.esquadria?.tipologiaId);
+        const produto = item.produto || (item.tipo === "ESQUADRIA" && tipologia ? produtoDaTipologia(tipologia.modelo) : item.produto);
+        const ativoAqui = (orc.itens.some((x) => x.idLocal === ativo) ? ativo : orc.itens[0].idLocal) === item.idLocal;
         const exibicao: ExibicaoEsquadria | null =
           item.tipo !== "ESQUADRIA"
             ? null
@@ -469,23 +495,43 @@ export default function EditorOrcamento({ referencia }: { referencia: string }) 
           valor={srv ? srv.itens[i].valorItem : resumo.itens[i].valor}
           podeRemover={orc.itens.length > 1}
           somenteLeitura={leitura}
-          onAlterar={(parcial) =>
-            alterar((o) => ({ ...o, itens: o.itens.map((x) => (x.idLocal === item.idLocal ? ({ ...x, ...parcial } as ItemLocal) : x)) }))
+          onAlterar={(parcial) => mudarItem((x) => ({ ...x, ...parcial }) as ItemLocal)}
+          onAtivar={() => setAtivo(item.idLocal)}
+          antes={
+            <EscolhaProduto
+              item={item}
+              produto={produto}
+              podeLimpar={!orc.servidor?.itens.some((s) => s.id === item.idServidor && s.produto)}
+              somenteLeitura={leitura}
+              onAlterar={(parcial) =>
+                mudarItem((x) => {
+                  const novo = { ...x, ...parcial };
+                  // Na esquadria, outro produto pede outra tipologia.
+                  if (x.tipo !== "ESQUADRIA" || !x.esquadria) return novo;
+                  return { ...novo, modeloPeca: undefined, folhas: null, esquadria: { ...x.esquadria, tipologiaId: null } };
+                })
+              }
+            />
+          }
+          maquete={
+            ativoAqui ? (
+              <MaqueteItem item={item} vidro={materiais.find((m) => m.id === item.materialId)?.nome ?? dtoItem?.vidroNome ?? ""} parametros={parametros} />
+            ) : undefined
           }
           onRemover={() => alterar((o) => removerItemLocal(o, item.idLocal))}
           onTipo={(tipo: TipoItem) =>
-            alterar((o) => ({
-              ...o,
-              itens: o.itens.map((x) =>
-                x.idLocal === item.idLocal
-                  ? trocarTipoItem(x, tipo, tipo === "ESQUADRIA" && parametros ? escolhasPadrao(undefined, parametros) : undefined)
-                  : x,
-              ),
-            }))
+            mudarItem((x) =>
+              trocarTipoItem(x, tipo, tipo === "ESQUADRIA" && parametros ? escolhasPadrao(undefined, filtrarPorProduto(parametros, x.produto, null)) : undefined),
+            )
           }
           topo={
             item.tipo === "ESQUADRIA" ? (
               <ItemEsquadria
+                produto={produto}
+                folhas={item.folhas}
+                onFolhas={(folhas) =>
+                  mudarItem((x) => ({ ...x, folhas, esquadria: { linhaId: null, corId: null, ...x.esquadria, tipologiaId: null } }))
+                }
                 esquadria={item.esquadria}
                 parametros={parametros}
                 avisos={resumo.itens[i].avisos}
@@ -499,7 +545,9 @@ export default function EditorOrcamento({ referencia }: { referencia: string }) 
                   }))
                 }
               />
-            ) : undefined
+            ) : (
+              <EscolhaModelo item={item} somenteLeitura={leitura} onAlterar={(parcial) => mudarItem((x) => ({ ...x, ...parcial }))} />
+            )
           }
           avisoVao={resumo.itens[i].avisos.vao}
           rodape={exibicao ? <RodapeEsquadria exibicao={exibicao} /> : undefined}

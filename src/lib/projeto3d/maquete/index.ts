@@ -33,6 +33,7 @@ export type Modelo = {
 export type EntradaModelo = Pick<ItemProjeto3d, "tipo" | "rotulo" | "vidro" | "folhas" | "larguraCm" | "alturaCm"> & {
   modelo?: string | null;
   categoria?: string | null;
+  modeloPeca?: string | null;
 };
 
 const CONSTRUTORES: Record<FamiliaMaquete, (c: Contexto) => ReturnType<typeof vidroLiso>> = {
@@ -91,6 +92,7 @@ export function montarModelo(item: EntradaModelo, como?: FamiliaMaquete | null, 
     l,
     a,
     n: Math.min(nBruto, 12),
+    exato: !!item.modeloPeca,
     p,
     prof: p * 1.2,
     esp: espessuraDoVidro(item.vidro, alum ? 0.6 : 0.8),

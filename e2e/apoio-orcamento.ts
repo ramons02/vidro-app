@@ -217,5 +217,13 @@ export async function criarOrcamento(page: Page, cliente = "Maria Fernandes", de
   await page.getByLabel("Cliente").selectOption({ label: cliente });
   await page.getByLabel("Descrição da obra").fill(descricao);
   await page.getByRole("button", { name: "Criar orçamento" }).click();
-  await expect(page.getByText("Item 1")).toBeVisible();
+  await expect(page.getByText("Item 1", { exact: true })).toBeVisible();
+  await escolherProduto(page);
+}
+
+/** Item de vidro novo exige produto (HU-36): vidro avulso já traz modelo e folhas. Item de esquadria fica como está. */
+export async function escolherProduto(page: Page, n = 0) {
+  if ((await page.getByLabel("Tipo do item").nth(n).inputValue()) !== "VIDRO") return;
+  const produto = page.getByLabel("Produto").nth(n);
+  if ((await produto.inputValue()) === "") await produto.selectOption("VIDRO_AVULSO");
 }

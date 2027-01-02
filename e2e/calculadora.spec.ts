@@ -40,12 +40,12 @@ test("calcula 120 por 190, troca o vidro, e usa no orçamento (CA-1 a CA-3)", as
   await expect(page.getByText("Preencha as medidas para ver o resultado.")).toBeVisible();
   await page.getByLabel("Largura (cm)").fill("120");
   await page.getByLabel("Altura (cm)").fill("190");
-  await page.getByLabel("Vidro").selectOption({ label: "Temperado incolor 8mm" });
+  await page.getByLabel("Vidro", { exact: true }).selectOption({ label: "Temperado incolor 8mm" });
   await expect(page.locator(".total")).toContainText("2,28 m²");
   await expect(page.locator(".total")).toContainText("R$ 866,40");
   await page.getByLabel("Qtd").fill("3");
   await expect(page.locator(".total")).toContainText("R$ 2.599,20");
-  await page.getByLabel("Vidro").selectOption({ label: "Comum incolor 4mm" });
+  await page.getByLabel("Vidro", { exact: true }).selectOption({ label: "Comum incolor 4mm" });
   await expect(page.locator(".total")).toContainText("R$ 150,00");
   await page.getByLabel("Qtd").fill("1");
   await page.getByRole("button", { name: "Usar no orçamento" }).click();
@@ -58,7 +58,7 @@ test("funciona sem conexão e Usar no orçamento sem conexão (CA-4)", async ({ 
   await context.setOffline(true);
   await page.getByLabel("Largura (cm)").fill("123,4");
   await page.getByLabel("Altura (cm)").fill("56,7");
-  await page.getByLabel("Vidro").selectOption({ label: "Espelho 4mm" });
+  await page.getByLabel("Vidro", { exact: true }).selectOption({ label: "Espelho 4mm" });
   await expect(page.locator(".total")).toContainText("0,70 m²");
   await expect(page.locator(".total")).toContainText("R$ 314,87");
   await expect(page.getByText(/Sem conexão\. Usando os preços de \d{2}\/\d{2}\/\d{4}\./)).toBeVisible();

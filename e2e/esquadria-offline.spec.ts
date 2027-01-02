@@ -6,7 +6,7 @@ test("monta a esquadria sem conexão com os dados guardados e sincroniza ao reli
   await entrar(page);
   await abrirNovoOrcamento(page);
   await criarOrcamento(page);
-  await page.getByLabel("Vidro").selectOption({ label: "Temperado incolor 8mm" });
+  await page.getByLabel("Vidro", { exact: true }).selectOption({ label: "Temperado incolor 8mm" });
   await page.getByLabel("Largura (cm)").fill("200");
   await page.getByLabel("Altura (cm)").fill("120");
   // Com conexão, as tipologias, linhas e cores ficam guardadas no aparelho.
@@ -14,10 +14,11 @@ test("monta a esquadria sem conexão com os dados guardados e sincroniza ao reli
   await expect(page.getByLabel("Tipo do item")).toBeEnabled();
 
   await context.setOffline(true);
+  await page.getByLabel("Produto").selectOption("JANELA");
   await page.getByLabel("Tipo do item").selectOption({ label: "Esquadria de alumínio" });
   await expect(page.getByLabel("Tipologia")).toHaveValue("7");
   await expect(page.getByLabel("Linha do perfil")).toHaveValue("2");
-  await expect(page.getByLabel("Cor")).toHaveValue("1");
+  await expect(page.getByLabel("Cor", { exact: true })).toHaveValue("1");
 
   const item = page.getByLabel("Item 1");
   await expect(item.getByText("Marco superior/inferior")).toBeVisible();
